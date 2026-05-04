@@ -22,15 +22,16 @@
 #include <vanadium/tooling/impl/SystemFS.h>
 #include <vanadium/version.h>
 
-namespace {
-using namespace vanadium;
+#include "vanadium/lint/rules/NoTransitiveImports.h"
 
-lint::Linter CreateLinter() {
-  lint::Linter linter;
-  linter.RegisterRule<lint::rules::NoEmpty>();
-  linter.RegisterRule<lint::rules::NoUnusedVars>();
-  linter.RegisterRule<lint::rules::NoUnusedImports>();
-  linter.RegisterRule<lint::rules::NoUnnecessaryValueof>();
+namespace {
+vanadium::lint::Linter CreateLinter() {
+  vanadium::lint::Linter linter;
+  linter.RegisterRule<vanadium::lint::rules::NoEmpty>();
+  linter.RegisterRule<vanadium::lint::rules::NoUnusedVars>();
+  linter.RegisterRule<vanadium::lint::rules::NoUnusedImports>();
+  linter.RegisterRule<vanadium::lint::rules::NoUnnecessaryValueof>();
+  linter.RegisterRule<vanadium::lint::rules::NoTransitiveImports>();
   return linter;
 }
 

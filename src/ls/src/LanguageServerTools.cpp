@@ -5,6 +5,7 @@
 #include <vanadium/format/AstPrinter.h>
 #include <vanadium/lint/Linter.h>
 #include <vanadium/lint/rules/NoEmpty.h>
+#include <vanadium/lint/rules/NoTransitiveImports.h>
 #include <vanadium/lint/rules/NoUnnecessaryValueof.h>
 #include <vanadium/lint/rules/NoUnusedImports.h>
 #include <vanadium/lint/rules/NoUnusedVars.h>
@@ -22,6 +23,7 @@ void SetupTools(LsContext& ctx) {
   ctx.linter->RegisterRule<lint::rules::NoUnusedVars>();
   ctx.linter->RegisterRule<lint::rules::NoUnusedImports>();
   ctx.linter->RegisterRule<lint::rules::NoUnnecessaryValueof>();
+  ctx.linter->RegisterRule<lint::rules::NoTransitiveImports>();
 
   if (!ctx.solution) {
     return;
