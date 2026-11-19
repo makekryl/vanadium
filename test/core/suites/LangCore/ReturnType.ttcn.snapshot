@@ -23,3 +23,9 @@
   13:10: expected value, got template
       return i;  // EXPECT_ERROR
              ~                  
+  98:10: void function should not return a value
+      return 1;  // EXPECT_ERROR
+             ~                  
+  102:3: return value expected
+      return;  // EXPECT_ERROR
+      ~~~~~~~                 

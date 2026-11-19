@@ -1,0 +1,20 @@
+module AnonymousEnumLists {
+
+type record Holder {
+  record of enumerated {
+    North,
+    South
+  } directions
+}
+
+function f() {
+  var Holder h := {
+    directions := { North, South }
+  };
+
+  h.directions := { North };
+  h.directions := { East };  // EXPECT_ERROR
+  h.directions := { 1 };  // EXPECT_ERROR
+}
+
+}

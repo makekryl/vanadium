@@ -89,4 +89,17 @@ function missingReturnStatement_selectStmt() return integer {  // EXPECT_ERROR
 external function externalFunc() return integer;
 external function externalFuncThatReturns() return integer;
 
+
+function validVoidReturn() {
+  return;
+}
+
+function voidReturnValue() {
+  return 1;  // EXPECT_ERROR
+}
+
+function valueReturnEmpty() return integer {
+  return;  // EXPECT_ERROR
+}
+
 }

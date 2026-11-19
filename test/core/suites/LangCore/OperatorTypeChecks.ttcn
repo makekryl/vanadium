@@ -1,0 +1,24 @@
+module OperatorTypeChecks {
+
+type record of integer IntList;
+
+function f() {
+  var bitstring bits := '1010'B;
+  var charstring text := "hello";
+  var IntList values := { 1, 2 };
+
+  var bitstring shifted := bits << 1;
+  var charstring joinedText := text & " world";
+  var bitstring joinedBits := bits & '01'B;
+  var IntList joinedValues := values & { 3 };
+  var boolean ordered := 1 < 2;
+  var boolean combined := true and false or true;
+
+  var bitstring badShift := bits << "1";  // EXPECT_ERROR
+  var charstring badNot4b := not4b text;  // EXPECT_ERROR
+  var charstring badConcat := text & 1;  // EXPECT_ERROR
+  var boolean badOrdering := text < "world";  // EXPECT_ERROR
+  var boolean badLogical := true and 1;  // EXPECT_ERROR
+}
+
+}

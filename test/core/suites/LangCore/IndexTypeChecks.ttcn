@@ -1,0 +1,14 @@
+module IndexTypeChecks {
+
+type record of integer IntList;
+
+function f() {
+  var IntList values := { 10, 20 };
+  var integer scalar := 1;
+
+  var integer validIndex := values[0];
+  var integer wrongIndexType := values["0"];  // EXPECT_ERROR
+  var integer nonListIndex := scalar[0];  // EXPECT_ERROR  // EXPECT_ERROR
+}
+
+}

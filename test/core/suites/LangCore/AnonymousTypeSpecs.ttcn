@@ -1,0 +1,39 @@
+module AnonymousTypeSpecs {
+
+type record Holder {
+  record {
+    integer count
+  } details,
+  union {
+    integer number,
+    boolean flag
+  } payload,
+  enumerated {
+    Ready,
+    Busy
+  } state
+}
+
+function f() {
+  var Holder h := {
+    details := { count := 1 },
+    payload := { number := 2 },
+    state := Ready
+  };
+
+  h.details.count := 3;
+  h.payload := { flag := true };
+  h.state := Busy;
+
+  h.details := { count := true };  // EXPECT_ERROR
+  h.payload := { number := 1, flag := true };  // EXPECT_ERROR
+  h.state := 1;  // EXPECT_ERROR
+
+  select union (h.payload) {
+    case (number) { }
+    case (flag) { }
+    case else { }
+  }
+}
+
+}

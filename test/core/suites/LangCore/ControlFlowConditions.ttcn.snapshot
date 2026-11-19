@@ -1,0 +1,16 @@
+./ControlFlowConditions.ttcn:
+  21:3: unresolved symbol 'j'
+      j := 0;  // EXPECT_ERROR
+      ~                       
+  6:7: expected value of type 'boolean', got 'integer'
+      if (1) { }  // EXPECT_ERROR
+          ~                      
+  11:10: expected value of type 'boolean', got 'integer'
+      while (1) { }  // EXPECT_ERROR
+             ~                      
+  19:28: expected value of type 'boolean', got 'integer'
+      for (var integer k := 0; 1; k := k + 1) { }  // EXPECT_ERROR
+                               ~                                  
+  19:28: expected value of type 'boolean', got 'integer'
+      for (var integer k := 0; 1; k := k + 1) { }  // EXPECT_ERROR
+                               ~                                  
