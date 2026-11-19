@@ -25,7 +25,7 @@ void NoUnnecessaryValueof::Check(Context& ctx, const ast::Node* node) {
   }
 
   const auto callee = ctx.GetFile().Text(m->fun);
-  if (callee != "valueof") {
+  if (callee != "valueof" || callee != "isvalue") {
     return;
   }
 
@@ -45,7 +45,7 @@ void NoUnnecessaryValueof::Check(Context& ctx, const ast::Node* node) {
   }
 
   if (argtype.restriction == core::checker::TemplateRestrictionKind::kNone) [[unlikely]] {
-    ctx.Report(this, m->fun->nrange, "valueof's argument is already a value");
+    ctx.Report(this, m->fun->nrange, std::format("{}'s argument is already a value", callee));
   }
 }
 
