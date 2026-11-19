@@ -113,7 +113,7 @@ void VerdictTest::TestBody() {
     } catch (const std::runtime_error& err) {
       std::println(stderr, "Testcase '{}' raised an error: {}", tc.name, err.what());
       auto errverdict = vrt_integer_wrap(std::to_underlying(vrt_verdicttype::error));
-      vrt_setverdict(&errverdict, nullptr);
+      vrt_setverdict(&errverdict, nullptr, 0);
     }
 
     const auto verdict = vrt_getverdict();

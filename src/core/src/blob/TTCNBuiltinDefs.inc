@@ -914,7 +914,7 @@ apply
 */
 external function setverdict(
 	in verdicttype verdict,
-	in charstring reason := ""
+	in template __vargs_t reason
 )
 
 external function getverdict() return verdicttype
