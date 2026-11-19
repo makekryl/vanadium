@@ -37,6 +37,9 @@ const semantic::Symbol kUncheckedType{
 const semantic::Symbol kInferType{
     "<infer>", nullptr,
     semantic::SymbolFlags::Value(semantic::SymbolFlags::kBuiltinType | semantic::SymbolFlags::kAnonymous)};
+const semantic::Symbol kInferElementType{
+    "<infer_element>", nullptr,
+    semantic::SymbolFlags::Value(semantic::SymbolFlags::kBuiltinType | semantic::SymbolFlags::kAnonymous)};
 const semantic::Symbol kVarargsType{
     "<varargs>", nullptr,
     semantic::SymbolFlags::Value(semantic::SymbolFlags::kBuiltinType | semantic::SymbolFlags::kAnonymous)};
@@ -1060,6 +1063,17 @@ InstantiatedType ResolveExprSymbol(const SourceFile* file, const semantic::Scope
       }
       return primary_isym;
     }
+    case ast::NodeKind::FromExpr: {
+      const auto* m = expr->As<ast::nodes::FromExpr>();
+      auto isym = ResolveExprSymbol(file, scope, m->x);
+      if (isym) {
+        isym.sym = ResolveTerminalType(isym.sym);
+        if (isym && (isym->Flags() & semantic::SymbolFlags::kList)) {
+          isym.sym = ResolveListElementType(isym.sym);
+        }
+      }
+      return isym;
+    }
     default: {
       return {.sym = TryResolveExprSymbolViaHierarchy(file, scope, expr)};
     }
@@ -1683,9 +1697,32 @@ InstantiatedType BasicTypeChecker::CheckType(const ast::Node* n, InstantiatedTyp
       }
 
       //
-      if (resulting_type.sym == &symbols::kInferType && !m->args->list.empty()) {
-        // do not call CheckType for it to avoid double error emitting
-        resulting_type.sym = ResolveExprType(&sf_, scope_, m->args->list.back()).sym;
+      if (resulting_type.sym == &symbols::kInferType || resulting_type.sym == &symbols::kInferElementType) {
+        if (m->args->list.empty()) {
+          EmitError(TypeError{
+              .range = params->nrange,
+              .message = "at least one argument is required",
+          });
+        } else {
+          if (resulting_type.sym == &symbols::kInferType) {
+            // do not call CheckType for it to avoid double error emitting
+            resulting_type.sym = ResolveExprType(&sf_, scope_, m->args->list.back()).sym;
+          } else if (resulting_type.sym == &symbols::kInferElementType) {
+            if (!desired_type) {
+              EmitError(TypeError{
+                  .range = n->nrange,
+                  .message = "result of this function cannot be ignored",
+              });
+            } else {
+              resulting_type.sym = desired_type.sym;
+              for (const auto* arg : m->args->list) {
+                MatchTypes(arg->nrange, CheckType(arg, desired_type), desired_type);
+              }
+            }
+          } else {
+            std::unreachable();
+          }
+        }
       }
       //
 
@@ -2152,9 +2189,12 @@ InstantiatedType BasicTypeChecker::CheckType(const ast::Node* n, InstantiatedTyp
       break;
     }
 
-    case ast::NodeKind::FromExpr: {  // TODO: make this more suitable for the "permutation" builtin
+    case ast::NodeKind::FromExpr: {
       const auto* m = n->As<ast::nodes::FromExpr>();
       resulting_type = CheckType(m->x);
+      if (resulting_type) {
+        resulting_type.sym = ResolveTerminalType(resulting_type.sym);
+      }
       if (resulting_type && (resulting_type->Flags() & semantic::SymbolFlags::kList)) [[likely]] {
         resulting_type.sym = ResolveListElementType(resulting_type.sym);
       }

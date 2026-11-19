@@ -44,6 +44,7 @@ const semantic::Symbol* ResolveBuiltinType(std::string_view name) {
 
       // SECRET_INTERNALS_DO_NOT_USE_OR_YOU_WILL_BE_FIRED! (c)
       {"__infer_arg_t", &checker::symbols::kInferType},
+      {"__infer_arg_element_t", &checker::symbols::kInferElementType},
       {"__vargs_t", &checker::symbols::kVarargsType},
       {"__altstep_t", &checker::symbols::kAltstepType},
       {"__unchecked_t", &checker::symbols::kUncheckedType},

@@ -1,0 +1,13 @@
+./AllFromPermutation.ttcn:
+  58:28: expected value of type 'integer', got 'charstring'
+      return { permutation(all from source) };  // EXPECT_ERROR
+                               ~~~~~~~~~~~                     
+  64:5: expected value of type 'integer', got 'charstring'
+        "two",  // EXPECT_ERROR
+        ~~~~~                  
+  71:12: expected value, got template
+      return { permutation(all from source) };  // EXPECT_ERROR
+               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~                    
+  76:12: expected value, got template
+      return { subset(all from source) };  // EXPECT_ERROR
+               ~~~~~~~~~~~~~~~~~~~~~~~                    

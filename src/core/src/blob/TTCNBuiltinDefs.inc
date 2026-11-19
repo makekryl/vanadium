@@ -936,9 +936,9 @@ function generate() return RoI {
 }
 ```
 */
-external function permutation(in __unchecked_t v) return __infer_arg_t
+external function permutation(in __vargs_t v) return template __infer_arg_element_t
 
-external function subset(in __unchecked_t v) return __infer_arg_t
+external function subset(in __vargs_t v) return template __infer_arg_element_t
 
 
 /*
@@ -947,7 +947,7 @@ It returns a template that matches any value that does NOT match any of the temp
 
 In terms of set theory, it is the logical NOT operation for template matching - the complement of the universal set.
 */
-external function complement(in __vargs_t v) return __infer_arg_t
+external function complement(in __vargs_t v) return template __infer_arg_element_t
 
 }
 )"

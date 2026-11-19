@@ -1,0 +1,79 @@
+module AllFromPermutation {
+
+type record of integer IntList;
+
+type record Item {
+  integer id,
+  charstring name
+}
+type record of Item ItemList;
+type record of charstring StringList;
+
+function integerPermutation() return template IntList {
+  var IntList source := { 1, 2, 3 };
+  return { permutation(all from source) };
+}
+
+function nestedRecordPermutation() return template ItemList {
+  var ItemList source := {
+    { id := 1, name := "one" },
+    { id := 2, name := "two" }
+  };
+  return { permutation(all from source) };
+}
+
+function multiplePermutations() return template IntList {
+  var IntList first := { 1, 2 };
+  var IntList second := { 3, 4 };
+  return {
+    permutation(all from first),
+    permutation(all from second)
+  };
+}
+
+function multipleArguments() return template IntList {
+  var IntList list := { 1, 2 };
+  return { permutation(*, all from list, 1, 2, 3) };
+}
+
+function permutationsAndFixedValues() return template IntList {
+  var IntList first := { 1, 2 };
+  var IntList second := { 3, 4 };
+  return {
+    0,
+    permutation(all from first),
+    5,
+    permutation(all from second),
+    6
+  };
+}
+
+function subsetOfAll() return template IntList {
+  var IntList source := { 1, 2, 3 };
+  return { subset(all from source) };
+}
+
+function mismatchedElementType() return template IntList {
+  var StringList source := { "one", "two" };
+  return { permutation(all from source) };  // EXPECT_ERROR
+}
+
+function mismatchedElementTypeInline() return template IntList {
+  return { permutation(
+    1,
+    "two",  // EXPECT_ERROR
+    3
+  ) };
+}
+
+function permutationCannotReturnAsValue() return IntList {
+  var IntList source := { 1, 2, 3 };
+  return { permutation(all from source) };  // EXPECT_ERROR
+}
+
+function subsetCannotReturnAsValue() return IntList {
+  var IntList source := { 1, 2, 3 };
+  return { subset(all from source) };  // EXPECT_ERROR
+}
+
+}
