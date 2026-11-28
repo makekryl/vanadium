@@ -20,6 +20,7 @@ add_library(vanadium_ls STATIC
   src/detail/Helpers.cpp
   src/detail/InlayHint.cpp
   src/detail/References.cpp
+  src/detail/SemanticTokens.cpp
   #
   src/methods/_dollar/cancelRequest.cpp
   src/methods/_dollar/setTrace.cpp
