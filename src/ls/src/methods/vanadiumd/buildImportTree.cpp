@@ -104,6 +104,6 @@ std::string BuildImportTree(const lsp::TextDocumentIdentifierContainer&, const c
 
 rpc::ExpectedResult<std::string> methods::vanadiumd::buildImportTree::invoke(
     LsContext& ctx, const lsp::TextDocumentIdentifierContainer& params) {
-  return ctx.WithFile<std::string>(params, BuildImportTree).value_or("Failed to build import tree");
+  return ctx.WithFile(params, BuildImportTree).value_or("Failed to build import tree");
 }
 }  // namespace vanadium::ls

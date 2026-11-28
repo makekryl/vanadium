@@ -55,7 +55,7 @@ lsp::ReferencesResult CollectReferences(const lsp::ReferenceParams& params, cons
 
 rpc::ExpectedResult<lsp::ReferencesResult> methods::textDocument::references::invoke(
     LsContext& ctx, const lsp::ReferenceParams& params) {
-  return ctx.WithFile<lsp::ReferencesResult>(params, CollectReferences).value_or(nullptr);
+  return ctx.WithFile(params, CollectReferences).value_or(nullptr);
 }
 
 }  // namespace vanadium::ls

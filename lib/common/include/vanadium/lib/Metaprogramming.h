@@ -29,7 +29,7 @@ template <typename F, typename R, typename... Args>
 concept Invocable = std::is_invocable_r_v<R, F, Args...>;
 
 template <typename F, typename... Args>
-concept Consumer = Invocable<F, void, Args...>;
+concept Consumer = Invocable<F, void, Args...> && std::is_void_v<std::invoke_result_t<F, Args...>>;
 
 template <typename F, typename... Args>
 concept Predicate = std::is_invocable_r_v<bool, F, Args...>;

@@ -344,6 +344,6 @@ lsp::DocumentSybmolResult GatherResult(const lsp::DocumentSymbolParams&, const c
 
 rpc::ExpectedResult<lsp::DocumentSybmolResult> methods::textDocument::documentSymbol::invoke(
     LsContext& ctx, const lsp::DocumentSymbolParams& params) {
-  return ctx.WithFile<lsp::DocumentSybmolResult>(params, GatherResult).value_or(nullptr);
+  return ctx.WithFile(params, GatherResult).value_or(nullptr);
 }
 }  // namespace vanadium::ls

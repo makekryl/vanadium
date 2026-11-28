@@ -61,6 +61,6 @@ lsp::DocumentFormattingResult Format(const lsp::DocumentFormattingParams& params
 
 rpc::ExpectedResult<lsp::DocumentFormattingResult> methods::textDocument::formatting::invoke(
     LsContext& ctx, const lsp::DocumentFormattingParams& params) {
-  return ctx.WithFile<lsp::DocumentFormattingResult>(params, Format).value_or(nullptr);
+  return ctx.WithFile(params, Format).value_or(nullptr);
 }
 }  // namespace vanadium::ls

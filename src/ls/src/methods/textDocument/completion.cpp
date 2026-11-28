@@ -9,6 +9,10 @@
 namespace vanadium::ls {
 rpc::ExpectedResult<lsp::CompletionResult> methods::textDocument::completion::invoke(
     LsContext& ctx, const lsp::CompletionParams& params) {
-  return ctx.WithFile<lsp::CompletionResult>(params, detail::CollectCompletions).value_or(nullptr);
+  return ctx.WithFile(params, detail::CollectCompletions)
+      .transform([](auto v) -> lsp::CompletionResult {
+        return v;
+      })
+      .value_or(nullptr);
 }
 }  // namespace vanadium::ls

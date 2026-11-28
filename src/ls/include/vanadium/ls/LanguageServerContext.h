@@ -72,22 +72,23 @@ class LsContext {
 
   //
 
-  template <typename F>
-    requires(std::is_invocable_v<F, LsSessionRef &&>)
-  auto LockData(F f) {
+  auto LockData(mp::Invocable<void, LsSessionRef> auto f) {
     // TODO: lock data, RWmutex with writer preference
-    return f({.solution = *solution,
-              .arena = TemporaryArena(),
-              .tools = {
-                  .linter = *linter,
-                  .fmt_opts = fmt_opts.get(),
-              }});
+    return f({
+        .solution = *solution,
+        .arena = TemporaryArena(),
+        .tools =
+            {
+                .linter = *linter,
+                .fmt_opts = fmt_opts.get(),
+            },
+    });
   }
 
-  template <typename Result, IsDocumentBoundParams Params>
-    requires(!std::is_same_v<Result, void>)
-  std::optional<Result> WithFile(const Params& params,
-                                 mp::Invocable<Result, const Params&, const core::SourceFile&, LsSessionRef> auto f) {
+  template <IsDocumentBoundParams Params, typename F,
+            typename Result = std::invoke_result_t<F, const Params&, const core::SourceFile&, LsSessionRef>>
+    requires(!std::is_void_v<Result>)
+  std::optional<Result> WithFile(const Params& params, F&& f) {
     return LockData([&](LsSessionRef&& d) -> std::optional<Result> {
       if (const auto* file = ResolveSourceFile(params.textDocument.uri)) {
         // VLS_INFO("LOCK :: {}#'{}'", project.Name(), file->path);
@@ -96,11 +97,12 @@ class LsContext {
       return std::nullopt;
     });
   }
+
   template <IsDocumentBoundParams Params>
-  void WithFile(const Params& params, mp::Consumer<const Params&, const core::SourceFile&, LsSessionRef> auto f) {
+  void WithFile(const Params& params, mp::Consumer<const Params&, const core::SourceFile&, LsSessionRef> auto&& f) {
     struct Stub {};
-    WithFile<Stub>(params, [&](const Params& params, const core::SourceFile& file, LsSessionRef&& d) {
-      f(params, file, std::forward<LsSessionRef>(d));
+    WithFile(params, [&](const Params& p, const core::SourceFile& file, LsSessionRef&& d) {
+      f(p, file, std::move(d));
       return Stub{};
     });
   }

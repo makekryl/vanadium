@@ -50,6 +50,6 @@ lsp::TypeDefinitionResult ProvideTypeDefinition(const lsp::TypeDefinitionParams&
 
 rpc::ExpectedResult<lsp::TypeDefinitionResult> methods::textDocument::typeDefinition::invoke(
     LsContext& ctx, const lsp::TypeDefinitionParams& params) {
-  return ctx.WithFile<lsp::TypeDefinitionResult>(params, ProvideTypeDefinition).value_or(nullptr);
+  return ctx.WithFile(params, ProvideTypeDefinition).value_or(nullptr);
 }
 }  // namespace vanadium::ls
