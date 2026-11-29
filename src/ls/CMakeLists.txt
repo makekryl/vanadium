@@ -12,6 +12,7 @@ add_library(vanadium_ls STATIC
   src/actions/LintAutofix.cpp
   #
   src/aux/ImportInspector.cpp
+  src/aux/ProgramSorter.cpp
   #
   src/detail/CodeAction.cpp
   src/detail/Completion.cpp

@@ -1,3 +1,4 @@
+#include <unordered_map>
 #include <utility>
 
 #include <magic_enum/magic_enum.hpp>
@@ -12,78 +13,97 @@
 #include "vanadium/ls/LanguageServerMethods.h"
 #include "vanadium/ls/LanguageServerSession.h"
 #include "vanadium/ls/LsMethodImpl.h"
+#include "vanadium/ls/aux/ProgramSorter.h"
 
 VLS_METHOD_REGISTRATOR(workspace::didChangeWatchedFiles)
 
 namespace vanadium::ls {
 
 namespace {
-[[nodiscard]] core::Program* HandleChange(LsContext& ctx, const lsp::FileEvent& event) {
+enum class ProgramFileAction : std::uint8_t {
+  kUpdate,
+  kDrop,
+};
+
+[[nodiscard]] std::optional<std::pair<core::Program*, std::pair<ProgramFileAction, std::string>>> ResolveChange(
+    LsContext& ctx, const lsp::FileEvent& event) {
   VLS_INFO("{}: '{}'", magic_enum::enum_name(event.type), event.uri);
 
   auto resolution = ctx.ResolveFileUri(event.uri);
   if (!resolution) {
-    return nullptr;
+    return std::nullopt;
   }
 
   auto& [project, path] = *resolution;
   auto& program = project.program;
 
+  const auto action = [&](ProgramFileAction a) {
+    return std::make_pair(&program, std::make_pair(a, std::move(path)));
+  };
+
   switch (event.type) {
     case lsp::FileChangeType::kCreated:
     case lsp::FileChangeType::kChanged: {
-      const auto read_file = [&](const std::string& path, std::string& srcbuf) -> void {
-        const auto res = ctx.solution->Directory().ReadFile(path, [&](std::size_t size) {
-          srcbuf.resize(size);
-          return srcbuf.data();
-        });
-        if (!res) [[unlikely]] {
-          VLS_ERROR("Failed to read file '{}': '{}'", path, res.error().String());
-        }
-      };
-      // TODO: improvement requied - program.Update is parallelized internally,
-      //       but we call HandleChange sequentially, limiting the performance
-      program.Update([&](auto& modify) {
-        modify.update(path, read_file);
-      });
-      return &program;
+      return action(ProgramFileAction::kUpdate);
     }
     case lsp::FileChangeType::kDeleted: {
-      const auto* sf = program.GetFile(path);
-      if (!sf) {
+      if (!program.GetFile(path)) {
         VLS_WARN("Received lsp::FileEvent with type kDeleted for unknown file: '{}'", path);
-        return nullptr;
+        return std::nullopt;
       }
-      // TODO: same as the above
-      program.Update([&](auto& modify) {
-        modify.drop(path);
-      });
-      return &program;
+      return action(ProgramFileAction::kDrop);
     }
     default:
       VLS_ERROR("Bad lsp::FileEvent type: {}", std::to_underlying(event.type));
-      return nullptr;
+      return std::nullopt;
   }
 }
 }  // namespace
 
 void methods::workspace::didChangeWatchedFiles::invoke(LsContext& ctx, const lsp::DidChangeWatchedFilesParams& params) {
   ctx.LockData([&](LsSessionRef) {
-    if (params.changes.size() == 1) {
-      if (auto* program = HandleChange(ctx, params.changes.front()); program) {
-        program->Commit([](auto&) {});
-      }
-      return;
-    }
-    std::unordered_set<core::Program*> affected_programs;
+    std::unordered_map<core::Program*, std::vector<std::pair<ProgramFileAction, std::string>>> affected;
     for (const auto& change : params.changes) {
-      if (auto* program = HandleChange(ctx, change); program) {
-        affected_programs.emplace(program);
+      if (auto result = ResolveChange(ctx, change)) {
+        auto& [tgt_program, action] = *result;
+        affected[tgt_program].emplace_back(std::move(action));
       }
     }
-    // TODO: topological sort (+ in solution, should speed up init)
-    for (auto* program : affected_programs) {
-      program->Commit([](auto&) {});
+
+    // TODO: use the more elegant way after clang update
+    // auto programs = affected_files | std::views::keys | std::ranges::to<std::vector>();
+    auto programs = std::ranges::to<std::vector>(affected | std::views::keys);
+    if (auto sorted_programs = aux::SortPrograms(programs)) {
+      programs = std::move(*sorted_programs);
+    } else {
+      // is it even possible?
+      VLS_WARN("Topological sort of affected programs has failed");
+    }
+
+    const auto read_file = [&](const std::string& path, std::string& srcbuf) -> void {
+      const auto res = ctx.solution->Directory().ReadFile(path, [&](std::size_t size) {
+        srcbuf.resize(size);
+        return srcbuf.data();
+      });
+      if (!res) [[unlikely]] {
+        VLS_ERROR("Failed to read file '{}': '{}'", path, res.error().String());
+      }
+    };
+
+    for (auto* program : programs) {
+      const auto& items = affected.at(program);
+      program->Commit([&](auto& modify) {
+        for (const auto& [action, path] : items) {
+          switch (action) {
+            case ProgramFileAction::kUpdate:
+              modify.update(path, read_file);
+              break;
+            case ProgramFileAction::kDrop:
+              modify.drop(path);
+              break;
+          }
+        }
+      });
     }
   });
 }
