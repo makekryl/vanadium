@@ -8,12 +8,13 @@
 namespace vanadium::core {
 namespace semantic {
 
-void InspectScope(const Scope* scope, std::invocable<const Scope*> auto set_scope,
-                  std::predicate<const ast::Node*> auto visit, const Scope* prev_scope = nullptr) {
+void InspectScope(const Scope* scope, std::invocable<const Scope*> auto&& set_scope,
+                  std::predicate<const ast::Node*> auto&& visit, const Scope* prev_scope = nullptr) {
   set_scope(scope);
 
   if (visit(scope->Container())) {
-    auto [child_it, children_it_end] = std::make_pair(scope->GetChildren().cbegin(), scope->GetChildren().cend());
+    auto child_it = scope->GetChildren().cbegin();
+    const auto children_it_end = scope->GetChildren().cend();
     scope->Container()->Accept([&](const ast::Node* n) {
       // assuming scope children are sorted
       if (child_it != children_it_end) {
