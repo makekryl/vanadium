@@ -5,6 +5,9 @@
 #include "vanadium/ls/LanguageServerContext.h"
 #include "vanadium/ls/LanguageServerMethods.h"
 #include "vanadium/ls/LanguageServerSession.h"
+#include "vanadium/ls/LsMethodImpl.h"
+
+VLS_METHOD_REGISTRATOR(textDocument::didClose)
 
 namespace vanadium::ls {
 void methods::textDocument::didClose::invoke(LsContext& ctx, const lsp::DidCloseTextDocumentParams& params) {

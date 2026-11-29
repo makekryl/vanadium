@@ -2,7 +2,16 @@
 
 #include <vanadium/lib/jsonrpc/Common.h>
 
-namespace vanadium::lserver {  // todo: change namespace
+namespace vanadium::lib::jsonrpc {
+template <typename TContext>
+class Server;
+}
+
+namespace vanadium::ls {
+
+class LsContext;
+
+using LsServer = lib::jsonrpc::Server<LsContext>;
 
 namespace rpc {
 
@@ -14,8 +23,14 @@ struct Method {
   static constexpr auto kMethodName = Name;
   using TParams = Params;
   using TResult = Result;
+
+ protected:
+  template <typename Self, typename TServer>
+  static void RegisterImpl(TServer& server) {
+    server.template Bind<&Self::invoke>(Self::kMethodName);
+  }
 };
 
 }  // namespace rpc
 
-}  // namespace vanadium::lserver
+}  // namespace vanadium::ls

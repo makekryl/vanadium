@@ -19,6 +19,9 @@
 #include "vanadium/ls/LanguageServerContext.h"
 #include "vanadium/ls/LanguageServerMethods.h"
 #include "vanadium/ls/LanguageServerSession.h"
+#include "vanadium/ls/LsMethodImpl.h"
+
+VLS_METHOD_REGISTRATOR(vanadiumd::buildImportTree)
 
 namespace vanadium::ls {
 namespace {

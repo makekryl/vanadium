@@ -12,12 +12,11 @@
 
 namespace vanadium::ls {
 
-namespace rpc = lserver::rpc;
-
 // subclass over using-alias to avoid too much noise from templates in stacktraces
 #define DECL_METHOD(NAME, HANDLE, PARAMS, RESULT, RETVAL) \
   struct NAME : rpc::Method<HANDLE, PARAMS, RESULT> {     \
     static RETVAL invoke(LsContext&, const PARAMS&);      \
+    static void Register(LsServer&);                      \
   };
 
 #define DECL_REQUEST_0(NAME, PARAMS, RESULT) DECL_METHOD(NAME, #NAME, PARAMS, RESULT, rpc::ExpectedResult<RESULT>)

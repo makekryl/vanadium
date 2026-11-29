@@ -8,6 +8,9 @@
 
 #include "vanadium/ls/LanguageServerContext.h"
 #include "vanadium/ls/LanguageServerMethods.h"
+#include "vanadium/ls/LsMethodImpl.h"
+
+VLS_METHOD_REGISTRATOR(vanadiumd::dumpTrace)
 
 namespace vanadium::ls {
 rpc::ExpectedResult<std::string> methods::vanadiumd::dumpTrace::invoke(LsContext&, const lib::jsonrpc::Empty&) {

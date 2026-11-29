@@ -5,8 +5,6 @@
 
 #include <glaze/json.hpp>
 
-#include <LSProtocolCodec.h>
-
 #include <vanadium/lib/Metaprogramming.h>
 #include <vanadium/lib/concurrency/TaskArena.h>
 #include <vanadium/lib/jsonrpc/Server.h>
@@ -120,7 +118,7 @@ void Serve(lserver::Transport& transport, std::size_t concurrency, std::size_t j
 
   {
     ServerMethods::Apply([&]<typename P>() {
-      rpc_server.Bind<P::invoke>(P::kMethodName);
+      P::Register(rpc_server);
     });
   }
 

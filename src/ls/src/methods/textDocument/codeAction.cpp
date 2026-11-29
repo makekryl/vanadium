@@ -5,6 +5,9 @@
 
 #include "vanadium/ls/LanguageServerContext.h"
 #include "vanadium/ls/LanguageServerMethods.h"
+#include "vanadium/ls/LsMethodImpl.h"
+
+VLS_METHOD_REGISTRATOR(textDocument::codeAction)
 
 namespace vanadium::ls {
 rpc::ExpectedResult<lsp::CodeActionResult> methods::textDocument::codeAction::invoke(

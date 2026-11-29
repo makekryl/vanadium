@@ -15,6 +15,9 @@
 #include "vanadium/ls/LanguageServerMethods.h"
 #include "vanadium/ls/LanguageServerTestFlags.h"
 #include "vanadium/ls/LanguageServerTools.h"
+#include "vanadium/ls/LsMethodImpl.h"
+
+VLS_METHOD_REGISTRATOR(initialize)
 
 namespace vanadium::ls {
 

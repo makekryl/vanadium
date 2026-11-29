@@ -10,7 +10,10 @@
 #include "vanadium/ls/LanguageServerConv.h"
 #include "vanadium/ls/LanguageServerMethods.h"
 #include "vanadium/ls/LanguageServerSession.h"
+#include "vanadium/ls/LsMethodImpl.h"
 #include "vanadium/ls/detail/Definition.h"
+
+VLS_METHOD_REGISTRATOR(textDocument::rename)
 
 namespace vanadium::ls {
 

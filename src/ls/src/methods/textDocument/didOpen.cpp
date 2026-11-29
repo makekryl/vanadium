@@ -10,7 +10,10 @@
 #include "vanadium/ls/LanguageServerLogger.h"
 #include "vanadium/ls/LanguageServerMethods.h"
 #include "vanadium/ls/LanguageServerSession.h"
+#include "vanadium/ls/LsMethodImpl.h"
 #include "vanadium/ls/detail/Diagnostic.h"
+
+VLS_METHOD_REGISTRATOR(textDocument::didOpen)
 
 namespace vanadium::ls {
 void methods::textDocument::didOpen::invoke(LsContext& ctx, const lsp::DidOpenTextDocumentParams& params) {

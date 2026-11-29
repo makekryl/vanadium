@@ -1,9 +1,13 @@
 #include <LSProtocol.h>
 #include <LSProtocolEx.h>
 
+#include "vanadium/ls/LanguageServerContext.h"
 #include "vanadium/ls/LanguageServerConv.h"
 #include "vanadium/ls/LanguageServerMethods.h"
+#include "vanadium/ls/LsMethodImpl.h"
 #include "vanadium/ls/detail/SemanticTokens.h"
+
+VLS_METHOD_REGISTRATOR(textDocument::semanticTokens::range)
 
 namespace vanadium::ls {
 rpc::ExpectedResult<lsp::SemanticTokensRangeResult> methods::textDocument::semanticTokens::range::invoke(

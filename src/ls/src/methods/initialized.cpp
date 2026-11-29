@@ -12,6 +12,9 @@
 
 #include "vanadium/ls/LanguageServerContext.h"
 #include "vanadium/ls/LanguageServerMethods.h"
+#include "vanadium/ls/LsMethodImpl.h"
+
+VLS_METHOD_REGISTRATOR(initialized)
 
 namespace {
 // (obviously) move this uh... "constant" somewhere else and modify it if we would need to deregister
