@@ -50,7 +50,7 @@ bool ShouldReportStatus() {
 }  // namespace
 
 void ReportStatus(const LsContext& ctx) {
-  if (!ShouldReportStatus()) {
+  if (!ctx.solution || !ShouldReportStatus()) {
     return;
   }
 
