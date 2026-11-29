@@ -15,4 +15,4 @@ def lines_to_comment(lines: list[str]) -> list[str]:
 
 
 def as_enum_v(name: str):
-  return f"k{name.capitalize()}"
+  return f"k{name[:1].upper()}{name[1:]}"

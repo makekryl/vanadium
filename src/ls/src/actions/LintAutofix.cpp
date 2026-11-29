@@ -30,7 +30,7 @@ void LintAutofix::ResolveDiagnostic(std::vector<lsp::CodeAction>& result, const 
   result.emplace_back(
       lsp::CodeAction{
           .title = af.at("title").as<std::string_view>(),
-          .kind = lsp::CodeActionKind::kQuickfix,
+          .kind = lsp::CodeActionKind::kQuickFix,
           .isPreferred = true,
           .edit =
               lsp::WorkspaceEdit{

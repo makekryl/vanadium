@@ -13,6 +13,7 @@ add_library(vanadium_ls STATIC
   #
   src/aux/ImportInspector.cpp
   src/aux/ProgramSorter.cpp
+  src/aux/SemanticTokensLegend.cpp
   #
   src/detail/CodeAction.cpp
   src/detail/Completion.cpp

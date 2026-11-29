@@ -48,10 +48,6 @@ def _build_header(spec: model.LSPModel, reg: TypesRegistry):
   buf.newline()
   buf.write("}  // namespace lsp")
   buf.newline()
-  for tp in reg.values():
-    if tp.appendix:
-      buf += tp.appendix
-      buf.newline()
   buf.write("// NOLINTEND(readability-identifier-naming)")
   buf.newline()
   buf.write('#include "LSProtocolEx.h"')

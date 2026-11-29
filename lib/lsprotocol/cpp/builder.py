@@ -55,7 +55,6 @@ class SourceCodeBuilder:
 class TypeEntry:
   buf: SourceCodeBuilder
   dependencies: list[str] = []
-  appendix: SourceCodeBuilder | None = None
   codec: SourceCodeBuilder | None = None
 
 

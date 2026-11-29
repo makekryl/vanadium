@@ -3,6 +3,7 @@
 #include <LSProtocol.h>
 
 #include <vanadium/core/Program.h>
+#include <vanadium/lib/Arena.h>
 #include <vanadium/lib/concurrency/TaskArena.h>
 #include <vanadium/tooling/Filesystem.h>
 #include <vanadium/tooling/Project.h>
@@ -16,6 +17,7 @@
 #include "vanadium/ls/LanguageServerTestFlags.h"
 #include "vanadium/ls/LanguageServerTools.h"
 #include "vanadium/ls/LsMethodImpl.h"
+#include "vanadium/ls/aux/SemanticTokensLegend.h"
 
 VLS_METHOD_REGISTRATOR(initialize)
 
@@ -89,6 +91,17 @@ rpc::ExpectedResult<lsp::InitializeResult> methods::initialize::invoke(LsContext
     SetupTools(ctx);
   }
 
+  const auto ext_lifetime = [&](std::vector<std::string>&& v) {
+    // ugly but the generated lsp structs use string_view so we have to extend the strings lifetime smh
+    std::vector<std::string_view> result;
+    result.reserve(v.size());
+    auto& arena = ctx.TemporaryArena();
+    for (auto& s : v) {
+      result.push_back(arena.Take(std::move(s)));
+    }
+    return result;
+  };
+
   return lsp::InitializeResult{
       .capabilities =
           lsp::ServerCapabilities{
@@ -115,8 +128,8 @@ rpc::ExpectedResult<lsp::InitializeResult> methods::initialize::invoke(LsContext
                   lsp::SemanticTokensOptions{
                       .legend =
                           lsp::SemanticTokensLegend{
-                              .tokenTypes = lsp::kBuiltinSemanticTokenTypes,
-                              .tokenModifiers = lsp::kBuiltinSemanticTokenModifiers,
+                              .tokenTypes = ext_lifetime(aux::BuiltinSemanticTokenTypes()),
+                              .tokenModifiers = ext_lifetime(aux::BuiltinSemanticTokenModifiers()),
                           },
                       .range = true,
                   },

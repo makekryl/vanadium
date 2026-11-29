@@ -23,11 +23,11 @@ struct glz::meta<lsp::SemanticTokenTypes> {
     "enum", kEnum,
     "interface", kInterface,
     "struct", kStruct,
-    "typeParameter", kTypeparameter,
+    "typeParameter", kTypeParameter,
     "parameter", kParameter,
     "variable", kVariable,
     "property", kProperty,
-    "enumMember", kEnummember,
+    "enumMember", kEnumMember,
     "event", kEvent,
     "function", kFunction,
     "method", kMethod,
@@ -57,7 +57,7 @@ struct glz::meta<lsp::SemanticTokenModifiers> {
     "async", kAsync,
     "modification", kModification,
     "documentation", kDocumentation,
-    "defaultLibrary", kDefaultlibrary
+    "defaultLibrary", kDefaultLibrary
   );
 };
 
@@ -107,15 +107,15 @@ struct glz::meta<lsp::CodeActionKind> {
   using enum lsp::CodeActionKind;
   static constexpr auto value = enumerate(
     "", kEmpty,
-    "quickfix", kQuickfix,
+    "quickfix", kQuickFix,
     "refactor", kRefactor,
-    "refactor.extract", kRefactorextract,
-    "refactor.inline", kRefactorinline,
-    "refactor.move", kRefactormove,
-    "refactor.rewrite", kRefactorrewrite,
+    "refactor.extract", kRefactorExtract,
+    "refactor.inline", kRefactorInline,
+    "refactor.move", kRefactorMove,
+    "refactor.rewrite", kRefactorRewrite,
     "source", kSource,
-    "source.organizeImports", kSourceorganizeimports,
-    "source.fixAll", kSourcefixall,
+    "source.organizeImports", kSourceOrganizeImports,
+    "source.fixAll", kSourceFixAll,
     "notebook", kNotebook
   );
 };
@@ -134,7 +134,7 @@ template<>
 struct glz::meta<lsp::MarkupKind> {
   using enum lsp::MarkupKind;
   static constexpr auto value = enumerate(
-    "plaintext", kPlaintext,
+    "plaintext", kPlainText,
     "markdown", kMarkdown
   );
 };
@@ -143,9 +143,9 @@ template<>
 struct glz::meta<lsp::PositionEncodingKind> {
   using enum lsp::PositionEncodingKind;
   static constexpr auto value = enumerate(
-    "utf-8", kUtf8,
-    "utf-16", kUtf16,
-    "utf-32", kUtf32
+    "utf-8", kUTF8,
+    "utf-16", kUTF16,
+    "utf-32", kUTF32
   );
 };
 
@@ -174,7 +174,7 @@ struct glz::meta<lsp::FailureHandlingKind> {
   static constexpr auto value = enumerate(
     "abort", kAbort,
     "transactional", kTransactional,
-    "textOnlyTransactional", kTextonlytransactional,
+    "textOnlyTransactional", kTextOnlyTransactional,
     "undo", kUndo
   );
 };

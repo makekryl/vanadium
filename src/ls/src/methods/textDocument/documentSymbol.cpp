@@ -217,7 +217,7 @@ lsp::DocumentSybmolResult GatherResult(const lsp::DocumentSymbolParams&, const c
               for (const auto* e : m->values) {
                 push(lsp::DocumentSymbol{
                     .name = nlit(e),
-                    .kind = lsp::SymbolKind::kEnummember,
+                    .kind = lsp::SymbolKind::kEnumMember,
                     .range = conv::ToLSPRange(e->nrange, file.ast),
                 });
               }
@@ -231,7 +231,7 @@ lsp::DocumentSybmolResult GatherResult(const lsp::DocumentSymbolParams&, const c
         push(lsp::DocumentSymbol{
             .name = lit(m->field->name),
             .detail = "subtype",
-            .kind = lsp::SymbolKind::kTypeparameter,
+            .kind = lsp::SymbolKind::kTypeParameter,
             .range = conv::ToLSPRange(m->nrange, file.ast),
         });
 

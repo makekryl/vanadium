@@ -33,7 +33,7 @@ std::optional<SemanticToken> HighlightIdent(const core::SourceFile* file, const 
     case ast::NodeKind::AssignmentExpr: {
       const auto* ae = ident->parent->As<ast::nodes::AssignmentExpr>();
       if (ident == ae->property && ae->parent->nkind == ast::NodeKind::CompositeLiteral) {
-        return SemanticToken{lsp::SemanticTokenTypes::kProperty};
+        return lsp::SemanticTokenTypes::kProperty;
       }
       break;
     }
@@ -44,7 +44,7 @@ std::optional<SemanticToken> HighlightIdent(const core::SourceFile* file, const 
       }
       [[fallthrough]];
     case ast::NodeKind::EnumTypeDecl:
-      return SemanticToken{lsp::SemanticTokenTypes::kEnummember};
+      return lsp::SemanticTokenTypes::kEnumMember;
 
     default:
       break;
@@ -59,58 +59,64 @@ std::optional<SemanticToken> HighlightIdent(const core::SourceFile* file, const 
     if (ident->parent->nkind == ast::NodeKind::TemplateDecl) {
       return SemanticToken{lsp::SemanticTokenTypes::kFunction, lsp::SemanticTokenModifiers::kDeclaration};
     }
-    return SemanticToken{lsp::SemanticTokenTypes::kVariable};
+    return lsp::SemanticTokenTypes::kVariable;
   }
   if (sym->Flags() & core::semantic::SymbolFlags::kFunction) {
     if (ident->parent->nkind == ast::NodeKind::FuncDecl) {
       return SemanticToken{lsp::SemanticTokenTypes::kFunction, lsp::SemanticTokenModifiers::kDeclaration};
     }
-    return SemanticToken{lsp::SemanticTokenTypes::kFunction};
+    return lsp::SemanticTokenTypes::kFunction;
   }
   if (sym->Flags() & core::semantic::SymbolFlags::kVariable) {
     const auto* decl = sym->Declaration();
     if (decl->nkind == ast::NodeKind::Declarator) {
       const auto* vd = decl->As<ast::nodes::Declarator>()->parent->As<ast::nodes::ValueDecl>();
-      if (vd->kind && vd->kind->kind != ast::TokenKind::VAR) {  // modulepar+const, todo: refactor
-        return SemanticToken{lsp::SemanticTokenTypes::kVariable,
-                             lsp::SemanticTokenModifiers::kDefinition | lsp::SemanticTokenModifiers::kReadonly};
+      if (vd->kind) {
+        switch (vd->kind->kind) {
+          case ast::TokenKind::CONST:
+          case ast::TokenKind::MODULEPAR:
+            return SemanticToken{lsp::SemanticTokenTypes::kVariable,
+                                 lsp::SemanticTokenModifiers::kDefinition | lsp::SemanticTokenModifiers::kReadonly};
+          default:
+            break;
+        }
       }
       return SemanticToken{lsp::SemanticTokenTypes::kVariable, lsp::SemanticTokenModifiers::kDeclaration};
     }
-    return SemanticToken{lsp::SemanticTokenTypes::kVariable};
+    return lsp::SemanticTokenTypes::kVariable;
   }
   if (sym->Flags() & core::semantic::SymbolFlags::kArgument) {
     if (ident->parent->nkind == ast::NodeKind::FormalPar) {
       return SemanticToken{lsp::SemanticTokenTypes::kParameter, lsp::SemanticTokenModifiers::kDeclaration};
     }
-    return SemanticToken{lsp::SemanticTokenTypes::kParameter};
+    return lsp::SemanticTokenTypes::kParameter;
   }
   if (sym->Flags() & (core::semantic::SymbolFlags::kComponent | core::semantic::SymbolFlags::kClass)) {
-    return SemanticToken{lsp::SemanticTokenTypes::kClass};
+    return lsp::SemanticTokenTypes::kClass;
   }
   if (sym->Flags() & core::semantic::SymbolFlags::kEnum) {
-    return SemanticToken{lsp::SemanticTokenTypes::kEnum};
+    return lsp::SemanticTokenTypes::kEnum;
   }
   if (sym->Flags() & core::semantic::SymbolFlags::kEnumMember) {
-    return SemanticToken{lsp::SemanticTokenTypes::kEnummember};
+    return lsp::SemanticTokenTypes::kEnumMember;
   }
   if (sym->Flags() & core::semantic::SymbolFlags::kStructural) {
-    return SemanticToken{lsp::SemanticTokenTypes::kStruct};
+    return lsp::SemanticTokenTypes::kStruct;
   }
   if (sym->Flags() & core::semantic::SymbolFlags::kField) {
     return SemanticToken{lsp::SemanticTokenTypes::kType, lsp::SemanticTokenModifiers::kDeclaration};
   }
   if (sym->Flags() & core::semantic::SymbolFlags::kSubtype) {
-    return SemanticToken{lsp::SemanticTokenTypes::kType};
+    return lsp::SemanticTokenTypes::kType;
   }
   if (sym->Flags() & core::semantic::SymbolFlags::kPort) {
-    return SemanticToken{lsp::SemanticTokenTypes::kClass};
+    return lsp::SemanticTokenTypes::kClass;
   }
   if (sym->Flags() & core::semantic::SymbolFlags::kType) {
-    return SemanticToken{lsp::SemanticTokenTypes::kType};
+    return lsp::SemanticTokenTypes::kType;
   }
   if (sym->Flags() & core::semantic::SymbolFlags::kImportedModule) {
-    return SemanticToken{lsp::SemanticTokenTypes::kNamespace};
+    return lsp::SemanticTokenTypes::kNamespace;
   }
 
   return std::nullopt;

@@ -28,11 +28,11 @@ enum class SemanticTokenTypes : std::uint8_t {
   kEnum,
   kInterface,
   kStruct,
-  kTypeparameter,
+  kTypeParameter,
   kParameter,
   kVariable,
   kProperty,
-  kEnummember,
+  kEnumMember,
   kEvent,
   kFunction,
   kMethod,
@@ -60,7 +60,6 @@ enum class SemanticTokenTypes : std::uint8_t {
  * @since 3.16.0
  */
 enum class SemanticTokenModifiers : std::uint16_t {
-
   kUnset = 0,
   kDeclaration = 1 << 0,
   kDefinition = 1 << 1,
@@ -71,7 +70,7 @@ enum class SemanticTokenModifiers : std::uint16_t {
   kAsync = 1 << 6,
   kModification = 1 << 7,
   kDocumentation = 1 << 8,
-  kDefaultlibrary = 1 << 9,
+  kDefaultLibrary = 1 << 9,
 };
 
 /**
@@ -93,16 +92,16 @@ enum class DocumentDiagnosticReportKind : std::uint8_t {
  * Predefined error codes.
  */
 enum class ErrorCodes : std::int32_t {
-  kParseerror = -32700,
-  kInvalidrequest = -32600,
-  kMethodnotfound = -32601,
-  kInvalidparams = -32602,
-  kInternalerror = -32603,
+  kParseError = -32700,
+  kInvalidRequest = -32600,
+  kMethodNotFound = -32601,
+  kInvalidParams = -32602,
+  kInternalError = -32603,
 
   // Error code indicating that a server received a notification or
   // request before the server has received the `initialize` request.
-  kServernotinitialized = -32002,
-  kUnknownerrorcode = -32001,
+  kServerNotInitialized = -32002,
+  kUnknownErrorCode = -32001,
 };
 
 enum class LSPErrorCodes : std::int32_t {
@@ -112,14 +111,14 @@ enum class LSPErrorCodes : std::int32_t {
   // the request failed.
   //
   // @since 3.17.0
-  kRequestfailed = -32803,
+  kRequestFailed = -32803,
 
   // The server cancelled the request. This error code should
   // only be used for requests that explicitly support being
   // server cancellable.
   //
   // @since 3.17.0
-  kServercancelled = -32802,
+  kServerCancelled = -32802,
 
   // The server detected that the content of a document got
   // modified outside normal conditions. A server should
@@ -129,11 +128,11 @@ enum class LSPErrorCodes : std::int32_t {
   //
   // If a client decides that a result is not of any use anymore
   // the client should cancel the request.
-  kContentmodified = -32801,
+  kContentModified = -32801,
 
   // The client has canceled a request and a server has detected
   // the cancel.
-  kRequestcancelled = -32800,
+  kRequestCancelled = -32800,
 };
 
 /**
@@ -175,11 +174,11 @@ enum class SymbolKind : std::uint8_t {
   kObject = 19,
   kKey = 20,
   kNull = 21,
-  kEnummember = 22,
+  kEnumMember = 22,
   kStruct = 23,
   kEvent = 24,
   kOperator = 25,
-  kTypeparameter = 26,
+  kTypeParameter = 26,
 };
 
 /**
@@ -294,10 +293,10 @@ enum class TextDocumentSaveReason : std::uint8_t {
   kManual = 1,
 
   // Automatic after a delay.
-  kAfterdelay = 2,
+  kAfterDelay = 2,
 
   // When the editor lost focus.
-  kFocusout = 3,
+  kFocusOut = 3,
 };
 
 /**
@@ -323,12 +322,12 @@ enum class CompletionItemKind : std::uint8_t {
   kFile = 17,
   kReference = 18,
   kFolder = 19,
-  kEnummember = 20,
+  kEnumMember = 20,
   kConstant = 21,
   kStruct = 22,
   kEvent = 23,
   kOperator = 24,
-  kTypeparameter = 25,
+  kTypeParameter = 25,
 };
 
 /**
@@ -348,7 +347,7 @@ enum class CompletionItemTag : std::uint8_t {
  */
 enum class InsertTextFormat : std::uint8_t {
   // The primary text to be inserted is treated as a plain string.
-  kPlaintext = 1,
+  kPlainText = 1,
 
   // The primary text to be inserted is treated as a snippet.
   //
@@ -373,7 +372,7 @@ enum class InsertTextMode : std::uint8_t {
   // inserted using the indentation defined in the string value.
   // The client will not apply any kind of adjustments to the
   // string.
-  kAsis = 1,
+  kAsIs = 1,
 
   // The editor adjusts leading whitespace of new lines so that
   // they match the indentation up to the cursor of the line for
@@ -382,7 +381,7 @@ enum class InsertTextMode : std::uint8_t {
   // Consider a line like this: <2tabs><cursor><3tabs>foo. Accepting a
   // multi line completion item is indented using 2 tabs and all
   // following lines inserted will be indented using 2 tabs as well.
-  kAdjustindentation = 2,
+  kAdjustIndentation = 2,
 };
 
 /**
@@ -407,7 +406,7 @@ enum class CodeActionKind : std::uint8_t {
   kEmpty,
 
   // Base kind for quickfix actions: 'quickfix'
-  kQuickfix,
+  kQuickFix,
 
   // Base kind for refactoring actions: 'refactor'
   kRefactor,
@@ -421,7 +420,7 @@ enum class CodeActionKind : std::uint8_t {
   // - Extract variable
   // - Extract interface from class
   // - ...
-  kRefactorextract,
+  kRefactorExtract,
 
   // Base kind for refactoring inline actions: 'refactor.inline'
   //
@@ -431,7 +430,7 @@ enum class CodeActionKind : std::uint8_t {
   // - Inline variable
   // - Inline constant
   // - ...
-  kRefactorinline,
+  kRefactorInline,
 
   // Base kind for refactoring move actions: `refactor.move`
   //
@@ -444,7 +443,7 @@ enum class CodeActionKind : std::uint8_t {
   //
   // @since 3.18.0
   // @proposed
-  kRefactormove,
+  kRefactorMove,
 
   // Base kind for refactoring rewrite actions: 'refactor.rewrite'
   //
@@ -456,7 +455,7 @@ enum class CodeActionKind : std::uint8_t {
   // - Make method static
   // - Move method to base class
   // - ...
-  kRefactorrewrite,
+  kRefactorRewrite,
 
   // Base kind for source actions: `source`
   //
@@ -464,7 +463,7 @@ enum class CodeActionKind : std::uint8_t {
   kSource,
 
   // Base kind for an organize imports source action: `source.organizeImports`
-  kSourceorganizeimports,
+  kSourceOrganizeImports,
 
   // Base kind for auto-fix source actions: `source.fixAll`.
   //
@@ -472,7 +471,7 @@ enum class CodeActionKind : std::uint8_t {
   // They should not suppress errors or perform unsafe fixes such as generating new types or classes.
   //
   // @since 3.15.0
-  kSourcefixall,
+  kSourceFixAll,
 
   // Base kind for all code actions applying to the entire notebook's scope. CodeActionKinds using
   // this should always begin with `notebook.`
@@ -488,7 +487,7 @@ enum class CodeActionKind : std::uint8_t {
  */
 enum class CodeActionTag : std::uint8_t {
   // Marks the code action as LLM-generated.
-  kLlmgenerated = 1,
+  kLLMGenerated = 1,
 };
 
 enum class TraceValue : std::uint8_t {
@@ -511,7 +510,7 @@ enum class TraceValue : std::uint8_t {
  */
 enum class MarkupKind : std::uint8_t {
   // Plain text is supported as a content format
-  kPlaintext,
+  kPlainText,
 
   // Markdown is supported as a content format
   kMarkdown,
@@ -539,20 +538,20 @@ enum class InlineCompletionTriggerKind : std::uint8_t {
  */
 enum class PositionEncodingKind : std::uint8_t {
   // Character offsets count UTF-8 code units (e.g. bytes).
-  kUtf8,
+  kUTF8,
 
   // Character offsets count UTF-16 code units.
   //
   // This is the default and must always be supported
   // by servers
-  kUtf16,
+  kUTF16,
 
   // Character offsets count UTF-32 code units.
   //
   // Implementation note: these are the same as Unicode codepoints,
   // so this `PositionEncodingKind` may also be used for an
   // encoding-agnostic representation of character offsets.
-  kUtf32,
+  kUTF32,
 };
 
 /**
@@ -625,10 +624,10 @@ enum class CompletionTriggerKind : std::uint8_t {
 
   // Completion was triggered by a trigger character specified by
   // the `triggerCharacters` properties of the `CompletionRegistrationOptions`.
-  kTriggercharacter = 2,
+  kTriggerCharacter = 2,
 
   // Completion was re-triggered as current completion list is incomplete
-  kTriggerforincompletecompletions = 3,
+  kTriggerForIncompleteCompletions = 3,
 };
 
 /**
@@ -659,10 +658,10 @@ enum class SignatureHelpTriggerKind : std::uint8_t {
   kInvoked = 1,
 
   // Signature help was triggered by a trigger character.
-  kTriggercharacter = 2,
+  kTriggerCharacter = 2,
 
   // Signature help was triggered by the cursor moving or by the document content changing.
-  kContentchange = 3,
+  kContentChange = 3,
 };
 
 /**
@@ -731,7 +730,7 @@ enum class FailureHandlingKind : std::uint8_t {
   // If the workspace edit contains only textual file changes they are executed transactional.
   // If resource changes (create, rename or delete file) are part of the change the failure
   // handling strategy is abort.
-  kTextonlytransactional,
+  kTextOnlyTransactional,
 
   // The client tries to undo the operations already executed. But there is no
   // guarantee that this is succeeding.
@@ -7642,19 +7641,6 @@ struct InitializeResult {
 };
 
 }  // namespace lsp
-
-namespace lsp {
-inline const std::vector<std::string_view> kBuiltinSemanticTokenTypes{
-    "namespace", "type",     "class",      "enum",   "interface", "struct",   "typeParameter", "parameter",
-    "variable",  "property", "enumMember", "event",  "function",  "method",   "macro",         "keyword",
-    "modifier",  "comment",  "string",     "number", "regexp",    "operator", "decorator",     "label"};
-}
-
-namespace lsp {
-inline const std::vector<std::string_view> kBuiltinSemanticTokenModifiers{
-    "declaration", "definition", "readonly",     "static",        "deprecated",
-    "abstract",    "async",      "modification", "documentation", "defaultLibrary"};
-}
 
 // NOLINTEND(readability-identifier-naming)
 

@@ -48,7 +48,7 @@ void UnresolvedSymbolLookup::ResolveDiagnostic(std::vector<lsp::CodeAction>& res
   actions::LookupMissingImport(*file.program, symbol_name, [&](const core::ModuleDescriptor& candidate) {
     result.emplace_back(lsp::CodeAction{
         .title = lib::FormatStringToArena(d.arena, "import module '{}' for symbol '{}'", candidate.name, symbol_name),
-        .kind = lsp::CodeActionKind::kQuickfix,
+        .kind = lsp::CodeActionKind::kQuickFix,
         .isPreferred = true,
         .edit =
             lsp::WorkspaceEdit{

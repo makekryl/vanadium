@@ -54,7 +54,7 @@ namespace {
     case core::semantic::SymbolFlags::kEnum:
       return lsp::CompletionItemKind::kEnum;
     case core::semantic::SymbolFlags::kEnumMember:
-      return lsp::CompletionItemKind::kEnummember;
+      return lsp::CompletionItemKind::kEnumMember;
     case core::semantic::SymbolFlags::kClass:
       return lsp::CompletionItemKind::kClass;
     case core::semantic::SymbolFlags::kVariable:
@@ -338,7 +338,7 @@ lsp::CompletionList CollectCompletions(const lsp::CompletionParams& params, cons
     for (const auto& [name, msym] : expected_type_opt->Members()->Enumerate()) {
       items.emplace_back(lsp::CompletionItem{
           .label = name,
-          .kind = lsp::CompletionItemKind::kEnummember,
+          .kind = lsp::CompletionItemKind::kEnumMember,
           .detail = expected_type_opt->GetName(),
           .sortText = "0",
       });

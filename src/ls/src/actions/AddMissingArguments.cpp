@@ -171,7 +171,7 @@ void AddMissingArguments::ResolveDiagnostic(std::vector<lsp::CodeAction>& result
 
   result.emplace_back(lsp::CodeAction{
       .title = "Add missing arguments",
-      .kind = lsp::CodeActionKind::kQuickfix,
+      .kind = lsp::CodeActionKind::kQuickFix,
       .isPreferred = true,
       .edit =
           lsp::WorkspaceEdit{

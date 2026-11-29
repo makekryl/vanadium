@@ -4,9 +4,11 @@ from .builder import SourceCodeBuilder, TypeEntry, TypesRegistry
 from .cpp_utils import as_enum_v, lines_to_comment, lines_to_multiline_comment
 
 
-def generate_enum(enum: model.Enum) -> TypeEntry:
+def _underlying_type_for(enum: model.Enum) -> str:
+  if enum.name == "SemanticTokenModifiers":  # TODO
+    return "std::uint16_t"
+
   is_int = all(isinstance(item.value, int) for item in enum.values)
-  is_str = all(isinstance(item.value, str) for item in enum.values)
 
   underlying_type = "std::uint8_t"
   if is_int and any(
@@ -15,6 +17,15 @@ def generate_enum(enum: model.Enum) -> TypeEntry:
     underlying_type = (
       "std::int32_t"  # TODO: more generic solution, this targets ErrorCodes enum only
     )
+  return underlying_type
+
+
+def _is_flag_enum(enum: model.Enum) -> bool:
+  return enum.name in ("SemanticTokenModifiers",)
+
+
+def generate_enum(enum: model.Enum) -> TypeEntry:
+  is_int = all(isinstance(item.value, int) for item in enum.values)
 
   buf = SourceCodeBuilder()
 
@@ -23,13 +34,9 @@ def generate_enum(enum: model.Enum) -> TypeEntry:
       lines_to_multiline_comment(enum.documentation.splitlines(keepends=False))
     )
 
-  if enum.name == "SemanticTokenModifiers":  # TODO
-    underlying_type = "std::uint16_t"
-
-  buf.write(f"enum class {enum.name} : {underlying_type} {{")
+  buf.write(f"enum class {enum.name} : {_underlying_type_for(enum)} {{")
   with buf.indented():
-    if enum.name == "SemanticTokenModifiers":  # TODO
-      buf.newline()
+    if _is_flag_enum(enum):
       buf.write("kUnset = 0,")
       for i, item in enumerate(enum.values):
         if item.documentation:
@@ -50,7 +57,7 @@ def generate_enum(enum: model.Enum) -> TypeEntry:
   buf.newline()
 
   codecbuf = None
-  if is_str:
+  if not is_int and all(isinstance(item.value, str) for item in enum.values):
     codecbuf = SourceCodeBuilder()
     codecbuf.write("template<>")
     codecbuf.write(f"struct glz::meta<lsp::{enum.name}> {{")
@@ -65,21 +72,13 @@ def generate_enum(enum: model.Enum) -> TypeEntry:
       codecbuf.write(");")
     codecbuf.write("};")
 
-  sbuf = None
-  if "SemanticToken" in enum.name:
-    sbuf = SourceCodeBuilder()
-    valuelist = ", ".join([f'"{item.value}"' for item in enum.values])
-    sbuf.write(
-      f"namespace lsp {{ inline const std::vector<std::string_view> kBuiltin{enum.name}{{{valuelist}}}; }}"
-    )
-
-  return TypeEntry(buf, appendix=sbuf, codec=codecbuf)
+  return TypeEntry(buf, codec=codecbuf)
 
 
 def generate_enums(spec: model.LSPModel) -> TypesRegistry:
   reg = TypesRegistry()
   for enum in spec.enumerations:
-    if enum.name in ["LanguageKind"]:
+    if enum.name in ("LanguageKind",):
       buf = SourceCodeBuilder()
       buf.write(f"using {enum.name} = std::string_view;")
       reg[enum.name] = TypeEntry(buf)
