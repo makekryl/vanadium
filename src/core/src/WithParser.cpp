@@ -31,7 +31,7 @@ std::pair<std::string_view, ast::Range> UnboxValueStrLiteral(const ast::AST& ast
 class WithStmtStrValueScanner {
  public:
   WithStmtStrValueScanner(const ast::AST& ast, const ast::nodes::Expr* expr,
-                          const lib::Consumer<ast::Range, std::string>& emit_error)
+                          lib::Consumer<ast::Range, std::string> emit_error)
       : emit_error_{emit_error} {
     const auto* vl = expr->As<ast::nodes::ValueLiteral>();
     assert(vl->tok.kind == ast::TokenKind::STRING);
@@ -80,7 +80,7 @@ class WithStmtStrValueScanner {
     next_.range.begin += base_offset_;
     next_.range.end += base_offset_;
   }
-  const lib::Consumer<ast::Range, std::string>& emit_error_;
+  lib::Consumer<ast::Range, std::string> emit_error_;
   ast::pos_t base_offset_;
   std::optional<ast::parser::Scanner> scanner_;  // lateinit
   //
