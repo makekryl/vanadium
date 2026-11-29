@@ -76,4 +76,9 @@ target_link_libraries(vanadium_ls PRIVATE
   magic_enum
 )
 
+target_precompile_headers(vanadium_ls PRIVATE
+  [[<glaze/json.hpp>]]
+  [[<LSProtocol.h>]]  # TODO: split into multiple headers?
+)
+
 add_gtest_executable(vanadium_ls)
