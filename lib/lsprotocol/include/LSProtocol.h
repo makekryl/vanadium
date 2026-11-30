@@ -904,7 +904,7 @@ struct SemanticTokens {
   std::optional<std::string_view> resultId{};
 
   // The actual tokens.
-  std::vector<std::uint32_t> data{};
+  std::span<const std::uint32_t> data{};
 };
 
 /**

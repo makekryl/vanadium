@@ -1,7 +1,12 @@
 #include "vanadium/ls/detail/SemanticTokens.h"
 
+#include <concepts>
+#include <memory>
+#include <utility>
+
 #include <LSProtocol.h>
 
+#include <vanadium/ast/AST.h>
 #include <vanadium/ast/ASTNodes.h>
 #include <vanadium/ast/ASTTypes.h>
 #include <vanadium/core/Program.h>
@@ -17,6 +22,10 @@ ENUM_FLAGS_TRAITS(SemanticTokenModifiers);
 }  // namespace lsp
 
 namespace vanadium::ls::detail {
+
+static_assert(
+    std::is_same_v<SemanticTokensVec::value_type, decltype(std::declval<lsp::SemanticTokens>().data)::value_type>);
+
 namespace {
 struct SemanticToken {
   lsp::SemanticTokenTypes type;
@@ -33,6 +42,14 @@ std::optional<SemanticToken> HighlightIdent(const core::SourceFile* file, const 
     case ast::NodeKind::AssignmentExpr: {
       const auto* ae = ident->parent->As<ast::nodes::AssignmentExpr>();
       if (ident == ae->property && ae->parent->nkind == ast::NodeKind::CompositeLiteral) {
+        return lsp::SemanticTokenTypes::kProperty;
+      }
+      break;
+    }
+
+    case ast::NodeKind::Field: {
+      const auto* m = ident->parent->As<ast::nodes::Field>();
+      if (m->name && std::addressof(*m->name) == ident) {
         return lsp::SemanticTokenTypes::kProperty;
       }
       break;
@@ -121,37 +138,47 @@ std::optional<SemanticToken> HighlightIdent(const core::SourceFile* file, const 
 
   return std::nullopt;
 }
-}  // namespace
 
-lsp::SemanticTokens CollectSemanticTokensInRange(const core::SourceFile& file, const ast::Range& requested_range) {
+class SemanticTokensBuilder {
+ public:
+  SemanticTokensBuilder(const ast::AST& ast) : ast_{ast} {}
+
+  void Append(const ast::Range& range, const SemanticToken& tok) {
+    const auto pos = conv::ToLSPPosition(ast_.lines.Translate(range.begin));
+
+    const auto relline = pos.line - lastpos_.line;
+    if (relline != 0) {
+      lastpos_.character = 0;
+    }
+    result_.insert(result_.end(),  //
+                   {
+                       relline,
+                       pos.character - lastpos_.character,
+                       range.Length(),
+                       static_cast<std::uint32_t>(tok.type),
+                       static_cast<std::uint32_t>(tok.modifiers),
+                   });
+
+    lastpos_ = pos;
+  }
+
+  SemanticTokensVec Build() && {
+    return std::move(result_);
+  }
+
+ private:
+  const ast::AST& ast_;
+  lsp::Position lastpos_{.line = 0, .character = 0};
+  SemanticTokensVec result_;
+};
+
+SemanticTokensVec CollectSemanticTokens(const core::SourceFile& file,
+                                        const std::predicate<ast::Range> auto& interesting) {
   if (!file.module) {
     return {};
   }
 
-  lsp::SemanticTokens result;
-  lsp::Position lastpos = {.line = 0, .character = 0};
-  const auto write_token = [&](const ast::Range& range, const SemanticToken& tok) {
-    const auto pos = conv::ToLSPPosition(file.ast.lines.Translate(range.begin));
-
-    const auto relline = pos.line - lastpos.line;
-    if (relline != 0) {
-      lastpos.character = 0;
-    }
-    result.data.insert(result.data.end(),  //
-                       {
-                           relline,
-                           pos.character - lastpos.character,
-                           range.Length(),
-                           static_cast<std::uint32_t>(tok.type),
-                           static_cast<std::uint32_t>(tok.modifiers),
-                       });
-
-    lastpos = pos;
-  };
-
-  const auto overlaps = [](const ast::Range& a, const ast::Range& b) {
-    return std::max(a.begin, b.begin) <= std::min(a.end, b.end);
-  };
+  SemanticTokensBuilder builder{file.ast};
 
   const core::semantic::Scope* scope{nullptr};
   core::semantic::InspectScope(
@@ -159,14 +186,32 @@ lsp::SemanticTokens CollectSemanticTokensInRange(const core::SourceFile& file, c
       [&](const core::semantic::Scope* scope_under_inspection) {
         scope = scope_under_inspection;
       },
-      [&](const ast::Node* n) -> bool {
-        if (!overlaps(requested_range, n->nrange)) {
+      [&](this auto&& self, const ast::Node* n) -> bool {
+        if (!interesting(n->nrange)) {
           return false;
         }
         switch (n->nkind) {
           case ast::NodeKind::Ident: {
             if (const auto semtok = HighlightIdent(&file, scope, n->As<ast::nodes::Ident>())) {
-              write_token(n->nrange, *semtok);
+              builder.Append(n->nrange, *semtok);
+            }
+            return false;
+          }
+          case ast::NodeKind::StructTypeDecl: {
+            // 'fields' is out of order in StructTypeDecl
+            // because '# keep this order for branchless GetStructFields'
+            // thas was the reason of extreme flickering before: if the range
+            // included StTypeDecl name, then everything breaked
+            // TODO: do benchmarking, maybe branchlessness is practically useless
+            const auto* m = n->As<ast::nodes::StructTypeDecl>();
+            if (m->name.has_value()) {
+              self(std::addressof(*m->name));
+            }
+            if (m->pars != nullptr) {
+              ast::Inspect(m->pars, self);
+            }
+            for (const auto* mf : m->fields) {
+              ast::Inspect(mf, self);
             }
             return false;
           }
@@ -176,6 +221,23 @@ lsp::SemanticTokens CollectSemanticTokensInRange(const core::SourceFile& file, c
         }
       });
 
-  return result;
+  return std::move(builder).Build();
 }
+}  // namespace
+
+SemanticTokensVec CollectSemanticTokens(const core::SourceFile& file) {
+  return CollectSemanticTokens(file, [&](ast::Range) {
+    return true;
+  });
+}
+
+SemanticTokensVec CollectSemanticTokens(const core::SourceFile& file, const ast::Range& requested_range) {
+  const auto overlaps = [](const ast::Range& a, const ast::Range& b) {
+    return std::max(a.begin, b.begin) <= std::min(a.end, b.end);
+  };
+  return CollectSemanticTokens(file, [&](ast::Range range) {
+    return overlaps(requested_range, range);
+  });
+}
+
 }  // namespace vanadium::ls::detail

@@ -132,6 +132,10 @@ rpc::ExpectedResult<lsp::InitializeResult> methods::initialize::invoke(LsContext
                               .tokenModifiers = ext_lifetime(aux::BuiltinSemanticTokenModifiers()),
                           },
                       .range = true,
+                      .full =
+                          lsp::SemanticTokensFullDelta{
+                              .delta = true,
+                          },
                   },
               .inlayHintProvider =
                   lsp::InlayHintOptions{

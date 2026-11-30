@@ -1,5 +1,6 @@
 #pragma once
 
+#include <memory>
 #include <string>
 #include <type_traits>
 #include <unordered_map>
@@ -39,6 +40,10 @@ class Connection;
 
 namespace ls {
 
+namespace aux {
+class SemanticTokensCache;
+}
+
 template <typename Params>
 concept IsDocumentBoundParams = requires(Params params) {
   { params.textDocument.uri } -> std::convertible_to<std::string_view>;
@@ -55,6 +60,7 @@ class LsContext {
 
   std::unique_ptr<tooling::Solution> solution{nullptr};
   std::unordered_map<std::string, std::int32_t> file_versions;
+  const std::unique_ptr<aux::SemanticTokensCache> semantic_tokens;
 
   const std::unique_ptr<lint::Linter> linter;
   std::unique_ptr<format::PrintOptions> fmt_opts{nullptr};

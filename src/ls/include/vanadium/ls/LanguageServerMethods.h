@@ -28,6 +28,10 @@ namespace vanadium::ls {
   namespace W0::W1 {                                                                    \
   DECL_METHOD(NAME, #W0 "/" #W1 "/" #NAME, PARAMS, RESULT, rpc::ExpectedResult<RESULT>) \
   }
+#define DECL_REQUEST_3(W0, W1, W2, NAME, PARAMS, RESULT)                                       \
+  namespace W0::W1 {                                                                           \
+  DECL_METHOD(NAME, #W0 "/" #W1 "/" W2 "/" #NAME, PARAMS, RESULT, rpc::ExpectedResult<RESULT>) \
+  }
 
 #define DECL_NOTIFIC_0(NAME, PARAMS) DECL_METHOD(NAME, #NAME, PARAMS, lib::jsonrpc::Empty, void)
 #define DECL_NOTIFIC_1(W0, NAME, PARAMS)                              \
@@ -40,6 +44,7 @@ namespace vanadium::ls {
   }
 
 // NOLINTBEGIN(readability-identifier-naming)
+// clang-format off
 
 namespace methods {
 
@@ -71,6 +76,8 @@ DECL_REQUEST_1(textDocument, inlayHint, lsp::InlayHintParams, lsp::InlayHintResu
 DECL_REQUEST_1(textDocument, documentSymbol, lsp::DocumentSymbolParams, lsp::DocumentSybmolResult);
 DECL_REQUEST_1(textDocument, formatting, lsp::DocumentFormattingParams, lsp::DocumentFormattingResult);
 DECL_REQUEST_1(textDocument, signatureHelp, lsp::SignatureHelpParams, lsp::SignatureHelpResult);
+DECL_REQUEST_2(textDocument, semanticTokens, full, lsp::SemanticTokensParams, lsp::SemanticTokensResult);
+DECL_REQUEST_3(textDocument, semanticTokens, "full", delta, lsp::SemanticTokensDeltaParams, lsp::SemanticTokensDeltaResult);
 DECL_REQUEST_2(textDocument, semanticTokens, range, lsp::SemanticTokensRangeParams, lsp::SemanticTokensRangeResult);
 
 // workspace
@@ -91,11 +98,13 @@ DECL_REQUEST_1(vanadiumd, dumpTrace, lib::jsonrpc::Empty, std::string);
 #undef DECL_NOTIFIC_2
 #undef DECL_NOTIFIC_1
 #undef DECL_NOTIFIC_0
+#undef DECL_REQUEST_3
 #undef DECL_REQUEST_2
 #undef DECL_REQUEST_1
 #undef DECL_REQUEST_0
 #undef DECL_METHOD
 
+// clang-format on
 // NOLINTEND(readability-identifier-naming)
 
 }  // namespace vanadium::ls

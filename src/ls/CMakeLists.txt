@@ -13,6 +13,7 @@ add_library(vanadium_ls STATIC
   #
   src/aux/ImportInspector.cpp
   src/aux/ProgramSorter.cpp
+  src/aux/SemanticTokensCache.cpp
   src/aux/SemanticTokensLegend.cpp
   #
   src/detail/CodeAction.cpp
@@ -43,6 +44,8 @@ add_library(vanadium_ls STATIC
   src/methods/textDocument/inlayHint.cpp
   src/methods/textDocument/references.cpp
   src/methods/textDocument/rename.cpp
+  src/methods/textDocument/semanticTokens/full/delta.cpp
+  src/methods/textDocument/semanticTokens/full.cpp
   src/methods/textDocument/semanticTokens/range.cpp
   src/methods/textDocument/signatureHelp.cpp
   src/methods/textDocument/typeDefinition.cpp

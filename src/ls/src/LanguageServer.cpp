@@ -49,6 +49,8 @@ using ServerMethods = mp::Typelist<methods::initialize,   //
                                    methods::textDocument::documentSymbol,         //
                                    methods::textDocument::formatting,             //
                                    methods::textDocument::signatureHelp,          //
+                                   methods::textDocument::semanticTokens::delta,  //
+                                   methods::textDocument::semanticTokens::full,   //
                                    methods::textDocument::semanticTokens::range,  //
                                    //
                                    methods::workspace::didChangeWatchedFiles,  //

@@ -7,10 +7,14 @@
 #include <vanadium/lint/Linter.h>
 #include <vanadium/tooling/Solution.h>
 
+#include "vanadium/ls/aux/SemanticTokensCache.h"
+
 namespace vanadium::ls {
 
 LsContext::LsContext(lserver::Connection& connection)
-    : connection(&connection), linter(std::make_unique<lint::Linter>()) {}
+    : connection{&connection},
+      semantic_tokens{std::make_unique<aux::SemanticTokensCache>()},
+      linter{std::make_unique<lint::Linter>()} {}
 
 LsContext::~LsContext() = default;
 

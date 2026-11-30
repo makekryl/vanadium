@@ -43,9 +43,17 @@ def _generate_struct(struct: model.Structure, spec: model.LSPModel) -> TypeEntry
       if i != 0:
         hdr_buf.newline()
       hdr_buf.write_all(lines_to_comment(prop.documentation.splitlines(keepends=False)))
+
     typename = get_type_name(prop.type, prop.optional)
     if prop.name == "text" and typename == "std::string_view":
       typename = "std::string"  # TODO: glaze sv inplace unescape
+    elif (
+      prop.name == "data"
+      and typename == "std::vector<std::uint32_t>"
+      and struct.name == "SemanticTokens"
+    ):
+      typename = "std::span<const std::uint32_t>"
+
     if (
       typename == "std::optional<SelectionRange>" and struct.name == "SelectionRange"
     ):  # TODO: cleanup
