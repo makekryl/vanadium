@@ -896,6 +896,22 @@ const semantic::Symbol* TryResolveExprSymbolViaHierarchy(const SourceFile* file,
 
       return nullptr;
     }
+    case ast::NodeKind::BinaryExpr: {
+      const auto* m = expr->parent->As<ast::nodes::BinaryExpr>();
+      if (m->op.kind != ast::TokenKind::COLON) {
+        return nullptr;
+      }
+      const auto left_sym = ResolveExprSymbol(file, scope, m->x);
+      if (!left_sym || !(left_sym->Flags() & semantic::SymbolFlags::kComponent)) {
+        return nullptr;
+      }
+      // TODO: deduplicate code
+      const auto* pure_y = m->y;
+      if (pure_y->nkind == ast::NodeKind::IndexExpr) {
+        pure_y = pure_y->As<ast::nodes::IndexExpr>()->x;
+      }
+      return left_sym->OriginatedScope()->ResolveOwn(file->Text(pure_y));
+    }
     default:
       return nullptr;
   }
@@ -1809,8 +1825,21 @@ InstantiatedType BasicTypeChecker::CheckType(const ast::Node* n, InstantiatedTyp
         resulting_type.sym = x_type.sym;
         resulting_type.is_instance = true;
         resulting_type.restriction = desired_type.restriction;
-        const auto y_type = CheckType(m->y, resulting_type);
-        MatchTypes(m->y->nrange, y_type, resulting_type);
+        if (x_type.sym->Flags() & semantic::SymbolFlags::kComponent) {
+          // todo??
+          CheckType(m->y);
+          const auto* pure_y = m->y;
+          if (pure_y->nkind == ast::NodeKind::IndexExpr) {
+            pure_y = pure_y->As<ast::nodes::IndexExpr>()->x;
+          }
+          if (x_type.sym->OriginatedScope()->ResolveOwn(sf_.Text(pure_y))) {
+            auto& vec = sf_.module->unresolved;
+            vec.erase(std::ranges::remove(vec, m->y).begin(), vec.end());
+          }
+        } else {
+          const auto y_type = CheckType(m->y, resulting_type);
+          MatchTypes(m->y->nrange, y_type, resulting_type);
+        }
         break;
       }
 
