@@ -166,44 +166,53 @@ void VisitFunctionReferencesInFile(const core::semantic::Symbol* func_sym, const
   });
 }
 
-// global_search flag here is kinda stupid given the function name, also bool flags are crap. <-- TODO!
-void PerformProjectWideSearch(const core::semantic::Symbol* sym, const auto& search, bool global,
-                              const auto& make_consumer) {
+void PerformProjectWideSearch(const core::semantic::Symbol* sym, const auto& search, const auto& make_consumer) {
+  if (!sym->Declaration()) {
+    return;
+  }
   const auto* sf = ast::utils::SourceFileOf(sym->Declaration());
   search(sym, sf, make_consumer(sf));
-  if (global) {
-    // btw maybe it's cheaper to track fully analyzed files rather than the lazily analyzed ones
-    std::vector<core::SourceFile*> analyzed_files;
-    {
-      // NOTE: we can't just use sf->module->dependents there because for the lazily analyzed modules actual
-      //       dependencies are not known yet
-      std::unordered_set<core::Program*> affected_programs;
-      sf->program->VisitOwnAndDependentModules([&](const core::ModuleDescriptor& mod) {
-        // TODO: check the similar hack in didOpen, try to get rid of it / wrap in something
-        if (mod.sf->skip_analysis) {
-          analyzed_files.emplace_back(const_cast<core::SourceFile*>(mod.sf))->skip_analysis = false;
-          affected_programs.emplace(mod.sf->program);
-        }
-        return true;
-      });
-      VLS_INFO("Running full analysis on previously shallowly checked {} files in {} programs", analyzed_files.size(),
-               affected_programs.size());
-      for (auto* program : affected_programs) {
-        program->Commit([](auto&) {});
+
+  // btw maybe it's cheaper to track fully analyzed files rather than the lazily analyzed ones
+  std::vector<core::SourceFile*> analyzed_files;
+  {
+    // NOTE: we can't just use sf->module->dependents there because for the lazily analyzed modules actual
+    //       dependencies are not known yet
+    std::unordered_set<core::Program*> affected_programs;
+    sf->program->VisitOwnAndDependentModules([&](const core::ModuleDescriptor& mod) {
+      // TODO: check the similar hack in didOpen, try to get rid of it / wrap in something
+      if (mod.sf->skip_analysis) {
+        analyzed_files.emplace_back(const_cast<core::SourceFile*>(mod.sf))->skip_analysis = false;
+        affected_programs.emplace(mod.sf->program);
       }
+      return true;
+    });
+    VLS_INFO("Running full analysis on previously shallowly checked {} files in {} programs", analyzed_files.size(),
+             affected_programs.size());
+    // TODO: use ProgramSorter
+    for (auto* program : affected_programs) {
+      program->Commit([](auto&) {});
     }
-    for (const auto* mod : sf->module->dependents) {
-      search(sym, mod->sf, make_consumer(mod->sf));
-    }
-    for (auto* asf : analyzed_files) {
-      asf->skip_analysis = true;
-    }
+  }
+  for (const auto* mod : sf->module->dependents) {
+    search(sym, mod->sf, make_consumer(mod->sf));
+  }
+  for (auto* asf : analyzed_files) {
+    asf->skip_analysis = true;
   }
 }
 }  // namespace
 
 void VisitReferences(const core::SourceFile* file, SymbolSearchResult symres, ReferencesVisitParams params,
                      lib::Consumer<const core::SourceFile*, const ast::Node*> accept) {
+  const auto wide_search = [&](const core::semantic::Symbol* sym, const auto& search, const auto& make_consumer) {
+    if (!params.global_search) {
+      search(sym, file, make_consumer(file));
+    } else {
+      PerformProjectWideSearch(sym, search, make_consumer);
+    }
+  };
+
   if (symres.node->nkind != ast::NodeKind::Ident) {
     // TODO: use the name ident inside StructTypeDecl, ...
     return;
@@ -211,7 +220,10 @@ void VisitReferences(const core::SourceFile* file, SymbolSearchResult symres, Re
 
   if (params.include_declaration) {
     if (const auto* decl_ident = GetDeclarationIdent(symres.type.sym)) {
-      accept(ast::utils::SourceFileOf(decl_ident), decl_ident);
+      const auto* decl_file = ast::utils::SourceFileOf(decl_ident);
+      if (params.global_search || decl_file == file) {
+        accept(decl_file, decl_ident);
+      }
     }
   }
 
@@ -255,12 +267,11 @@ void VisitReferences(const core::SourceFile* file, SymbolSearchResult symres, Re
         return;
       }
       // todo: dive into classes (their methods can have "runs on")
-      PerformProjectWideSearch(comp_sym, VisitComponentAugmentedScopesInFile, params.global_search,
-                               [&](const auto* sf) {
-                                 return [&, sf](const core::semantic::Scope* augmented_scope) {
-                                   VisitLocalReferences(sf, augmented_scope, name, accept_from_file(sf));
-                                 };
-                               });
+      wide_search(comp_sym, VisitComponentAugmentedScopesInFile, [&](const auto* sf) {
+        return [&, sf](const core::semantic::Scope* augmented_scope) {
+          VisitLocalReferences(sf, augmented_scope, name, accept_from_file(sf));
+        };
+      });
       return;
     }
 
@@ -270,13 +281,13 @@ void VisitReferences(const core::SourceFile* file, SymbolSearchResult symres, Re
     }
   }
   if (symres.type->Flags() & core::semantic::SymbolFlags::kType) {
-    PerformProjectWideSearch(symres.type.sym, VisitTypeReferencesInFile, params.global_search, [&](const auto* sf) {
+    wide_search(symres.type.sym, VisitTypeReferencesInFile, [&](const auto* sf) {
       return accept_from_file(sf);
     });
     return;
   }
   if (symres.type->Flags() & core::semantic::SymbolFlags::kFunction) {
-    PerformProjectWideSearch(symres.type.sym, VisitFunctionReferencesInFile, params.global_search, [&](const auto* sf) {
+    wide_search(symres.type.sym, VisitFunctionReferencesInFile, [&](const auto* sf) {
       return accept_from_file(sf);
     });
     return;
