@@ -41,8 +41,14 @@ std::optional<SemanticToken> HighlightIdent(const core::SourceFile* file, const 
   switch (ident->parent->nkind) {
     case ast::NodeKind::AssignmentExpr: {
       const auto* ae = ident->parent->As<ast::nodes::AssignmentExpr>();
-      if (ident == ae->property && ae->parent->nkind == ast::NodeKind::CompositeLiteral) {
-        return lsp::SemanticTokenTypes::kProperty;
+      if (ident == ae->property) {
+        switch (ae->parent->nkind) {
+          case ast::NodeKind::CompositeLiteral:
+          case ast::NodeKind::ParenExpr:
+            return lsp::SemanticTokenTypes::kProperty;
+          default:
+            break;
+        }
       }
       break;
     }
@@ -73,10 +79,12 @@ std::optional<SemanticToken> HighlightIdent(const core::SourceFile* file, const 
   }
 
   if (sym->Flags() & core::semantic::SymbolFlags::kTemplate) {
-    if (ident->parent->nkind == ast::NodeKind::TemplateDecl) {
-      return SemanticToken{lsp::SemanticTokenTypes::kFunction, lsp::SemanticTokenModifiers::kDeclaration};
-    }
-    return lsp::SemanticTokenTypes::kVariable;
+    return SemanticToken{
+        lsp::SemanticTokenTypes::kFunction,
+        (ident->parent->nkind == ast::NodeKind::FuncDecl || ident->parent->nkind == ast::NodeKind::TemplateDecl)
+            ? lsp::SemanticTokenModifiers::kDeclaration
+            : lsp::SemanticTokenModifiers::kUnset,
+    };
   }
   if (sym->Flags() & core::semantic::SymbolFlags::kFunction) {
     if (ident->parent->nkind == ast::NodeKind::FuncDecl) {
