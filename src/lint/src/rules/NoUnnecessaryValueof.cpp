@@ -25,7 +25,7 @@ void NoUnnecessaryValueof::Check(Context& ctx, const ast::Node* node) {
   }
 
   const auto callee = ctx.GetFile().Text(m->fun);
-  if (callee != "valueof" || callee != "isvalue") {
+  if (callee != "valueof" && callee != "isvalue") {
     return;
   }
 
