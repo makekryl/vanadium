@@ -831,7 +831,7 @@ InstantiatedType DeduceExpectedType(const SourceFile* file, const semantic::Scop
       return ResolveExprType(file, scope, ss->tag);
     }
     case ast::NodeKind::ReturnStmt: {
-      const auto* m = n->As<ast::nodes::ReturnStmt>();
+      const auto* m = parent->As<ast::nodes::ReturnStmt>();
       const auto* fdecl = ast::utils::GetPredecessor<ast::nodes::FuncDecl>(m);
       if (!fdecl || !fdecl->ret) {
         return InstantiatedType::None();
