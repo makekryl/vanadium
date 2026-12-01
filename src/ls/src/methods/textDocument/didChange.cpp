@@ -1,5 +1,7 @@
 #include <string_view>
+#include <unordered_set>
 #include <variant>
+#include <vector>
 
 #include <LSProtocolCodec.h>
 
@@ -37,6 +39,14 @@ void methods::textDocument::didChange::invoke(LsContext& ctx, const lsp::DidChan
         srcbuf.replace(range.begin, range.Length(), change.text);
       }
     };
+
+    std::vector<core::SourceFile*> affected_files;
+    for (auto* opened_file : ctx.opened_files) {
+      if (opened_file->module && file.module->dependents.contains(&(*opened_file->module))) {
+        affected_files.emplace_back(opened_file);
+      }
+    }
+
     file.program->Commit([&](auto& modify) {
       modify.update(file.path, read_file);
     });
@@ -46,6 +56,14 @@ void methods::textDocument::didChange::invoke(LsContext& ctx, const lsp::DidChan
         .version = params.textDocument.version,
         .diagnostics = detail::CollectDiagnostics(file, d),
     });
+
+    // TODO: refactor + support the new LSP pull diagnostics API
+    for (auto* affected_file : affected_files) {
+      ctx.connection->Notify<"textDocument/publishDiagnostics">(lsp::PublishDiagnosticsParams{
+          .uri = ctx.PathToFileUri(affected_file->path),
+          .diagnostics = detail::CollectDiagnostics(*affected_file, d),
+      });
+    }
   });
 }
 }  // namespace vanadium::ls

@@ -44,8 +44,11 @@ void methods::textDocument::didOpen::invoke(LsContext& ctx, const lsp::DidOpenTe
       });
     }
 
-    const_cast<core::SourceFile*>(project.program.GetFile(path))->skip_analysis = false;
+    auto* file = const_cast<core::SourceFile*>(project.program.GetFile(path));
+    file->skip_analysis = false;
     project.program.Commit([](auto&) {});
+
+    ctx.opened_files.insert(file);
 
     ctx.connection->Notify<"textDocument/publishDiagnostics">(lsp::PublishDiagnosticsParams{
         .uri = params.textDocument.uri,

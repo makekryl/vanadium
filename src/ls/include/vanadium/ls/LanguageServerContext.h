@@ -4,6 +4,7 @@
 #include <string>
 #include <type_traits>
 #include <unordered_map>
+#include <unordered_set>
 #include <utility>
 
 #include <vanadium/lib/Arena.h>
@@ -60,6 +61,7 @@ class LsContext {
 
   std::unique_ptr<tooling::Solution> solution{nullptr};
   std::unordered_map<std::string, std::int32_t> file_versions;
+  std::unordered_set<core::SourceFile*> opened_files;
   const std::unique_ptr<aux::SemanticTokensCache> semantic_tokens;
 
   const std::unique_ptr<lint::Linter> linter;
