@@ -24,18 +24,10 @@ void Check(RuleContext& ctx, const ast::Node* n) {
   }
 
   const auto* scope = core::semantic::utils::FindScope(ctx.File().module->scope, m);
-  auto argtype = core::checker::ResolveExprSymbol(&ctx.File(), scope, m->args->list[0]);
+  auto argtype = core::checker::ResolveExprType(&ctx.File(), scope, m->args->list[0]);
 
   if (!argtype || (argtype->Flags() & core::semantic::SymbolFlags::kTemplate)) {
     return;
-  }
-
-  if (argtype->Flags() & core::semantic::SymbolFlags::kFunction) {
-    argtype = core::checker::ResolveCallableReturnType(ast::utils::SourceFileOf(argtype->Declaration()),
-                                                       argtype->Declaration()->As<ast::nodes::Decl>());
-    if (!argtype) {
-      return;
-    }
   }
 
   if (argtype.restriction == core::checker::TemplateRestrictionKind::kNone) [[unlikely]] {
