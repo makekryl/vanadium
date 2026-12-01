@@ -338,7 +338,7 @@ struct Node {
 
   void Accept(NodeInspector inspector) const;
 
-  [[nodiscard]] bool Contains(const Node* other) const {
+  [[nodiscard]] bool Contains(const Node* other) const noexcept {
     return nrange.Contains(other->nrange);
   }
 
@@ -347,7 +347,7 @@ struct Node {
   }
 
   template <IsNode DerivedNode>
-  DerivedNode* As() {
+  DerivedNode* As() noexcept {
     if constexpr (requires { DerivedNode::kKind; }) {
       assert(nkind == DerivedNode::kKind);
     }
@@ -355,13 +355,16 @@ struct Node {
   }
 
   template <IsNode DerivedNode>
-  const DerivedNode* Maybe() const {
-    return nkind == DerivedNode::kKind ? static_cast<const DerivedNode*>(this) : nullptr;
+  [[nodiscard]] const DerivedNode* As() const noexcept {
+    if constexpr (requires { DerivedNode::kKind; }) {
+      assert(nkind == DerivedNode::kKind);
+    }
+    return static_cast<const DerivedNode*>(this);
   }
 
   template <IsNode DerivedNode>
-  [[nodiscard]] const DerivedNode* As() const {
-    return static_cast<const DerivedNode*>(this);
+  const DerivedNode* Maybe() const noexcept {
+    return nkind == DerivedNode::kKind ? static_cast<const DerivedNode*>(this) : nullptr;
   }
 };
 

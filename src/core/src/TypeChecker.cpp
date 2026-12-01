@@ -687,7 +687,7 @@ InstantiatedType DeduceCompositeLiteralType(const SourceFile* file, const semant
       return restype;
     }
     case ast::NodeKind::ReturnStmt: {
-      const auto* rs = n->parent->As<ast::nodes::ReturnSpec>();
+      const auto* rs = n->parent->As<ast::nodes::ReturnStmt>();
       const auto* decl = ast::utils::GetPredecessor<ast::nodes::FuncDecl>(rs);
       // TODO: remove duplication
       auto restype = ResolveCallableReturnType(file, decl);
