@@ -1433,6 +1433,11 @@ void BasicTypeChecker::MatchTypes(const ast::Range& range, InstantiatedType actu
     return;
   }
 
+  if (expected.sym == &builtins::kObject && (actual->Flags() & semantic::SymbolFlags::kClass)) {
+    // TODO: check the real hierarchy!!!
+    return;
+  }
+
   // TODO: read language spec and maybe make something more precise
   const auto* real_expected_sym = ResolveTerminalType(expected.sym);
   actual.sym = ResolveTerminalType(actual.sym);
