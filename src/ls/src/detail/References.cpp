@@ -286,7 +286,7 @@ void VisitReferences(const core::SourceFile* file, SymbolSearchResult symres, Re
     });
     return;
   }
-  if (symres.type->Flags() & core::semantic::SymbolFlags::kFunction) {
+  if (symres.type->Flags() & (core::semantic::SymbolFlags::kFunction | core::semantic::SymbolFlags::kTemplate)) {
     wide_search(symres.type.sym, VisitFunctionReferencesInFile, [&](const auto* sf) {
       return accept_from_file(sf);
     });
