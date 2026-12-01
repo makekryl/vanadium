@@ -5,25 +5,25 @@
 #include "vanadium/lint/Context.h"
 #include "vanadium/lint/Rule.h"
 
-namespace vanadium::lint {
-namespace rules {
+namespace vanadium::lint::rules {
 
-NoEmpty::NoEmpty() : Rule("no-empty") {}
+constexpr Rule NoEmpty{
+    .name = "no-empty",
+    .bind =
+        [](MatcherRegistrar match) {
+          match(ast::NodeKind::BlockStmt);
+        },
+    .check =
+        [](RuleContext& ctx, const ast::Node* n) {
+          if (n->parent->nkind != ast::NodeKind::BlockStmt) {
+            return;
+          }
 
-void NoEmpty::Register(const MatcherRegistrar& match) const {
-  match(ast::NodeKind::BlockStmt);
-}
+          const auto* b = n->As<ast::nodes::BlockStmt>();
+          if (b->stmts.empty()) {
+            ctx.Report(b->nrange, "empty block");
+          }
+        },
+};
 
-void NoEmpty::Check(Context& ctx, const ast::Node* node) {
-  if (node->parent->nkind != ast::NodeKind::BlockStmt) {
-    return;
-  }
-
-  const auto* b = node->As<ast::nodes::BlockStmt>();
-  if (b->stmts.empty()) {
-    ctx.Report(this, b->nrange, "empty block");
-  }
-}
-
-}  // namespace rules
-}  // namespace vanadium::lint
+}  // namespace vanadium::lint::rules

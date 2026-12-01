@@ -1,40 +1,43 @@
 #pragma once
 
-#include <memory>
+#include <expected>
 #include <optional>
+#include <string>
 #include <unordered_map>
 #include <vector>
 
 #include <vanadium/ast/ASTNodes.h>
-#include <vanadium/core/Program.h>
+#include <vanadium/lib/Arena.h>
 #include <vanadium/lib/FunctionRef.h>
 
-#include "vanadium/lint/Context.h"
+#include "vanadium/lint/Problem.h"
 #include "vanadium/lint/Rule.h"
 
 namespace vanadium::lint {
 
-class Linter {
- public:
-  template <class Rule>
-  void RegisterRule();
-
-  void Lint(const core::Program& program, lib::FunctionRef<void(const core::SourceFile&, ProblemSet)> report) const;
-  [[nodiscard]] ProblemSet Lint(const core::SourceFile& sf) const;
-
-  std::pair<std::optional<std::string>, ProblemSet> Fix(const core::SourceFile& sf, ProblemSet&& problems) const;
-
- private:
-  void BindRule(Rule& rule);
-
-  std::unordered_map<ast::NodeKind, std::vector<Rule*>> matching_;
-  std::vector<std::unique_ptr<Rule>> rules_;
+struct FixResult {
+  std::string new_source;
+  std::vector<Problem> new_problems;
 };
 
-template <class Rule>
-void Linter::RegisterRule() {
-  auto& rule = rules_.emplace_back(std::make_unique<Rule>());
-  BindRule(*rule);
-}
+struct FixApplyingFailure {
+  std::size_t passes;
+};
+
+class Linter {
+ public:
+  void RegisterRule(const Rule&);
+
+  std::vector<Problem> Lint(const core::SourceFile&, lib::Arena&) const;
+
+  std::expected<FixResult, FixApplyingFailure> Fix(const core::SourceFile&, std::vector<Problem>&& problems,
+                                                   lib::Arena&) const;
+
+ private:
+  void BindRule(Rule&);
+
+  std::unordered_map<ast::NodeKind, std::vector<const Rule*>> matching_;
+  std::vector<const Rule*> rules_;
+};
 
 }  // namespace vanadium::lint

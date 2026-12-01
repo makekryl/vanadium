@@ -1,125 +1,162 @@
 #include "vanadium/lint/Linter.h"
 
 #include <algorithm>
-#include <numeric>
-#include <ranges>
+#include <expected>
+#include <vector>
 
+#include <vanadium/ast/ASTNodes.h>
+#include <vanadium/ast/ASTTypes.h>
 #include <vanadium/core/Program.h>
+#include <vanadium/lib/Arena.h>
 
 #include "vanadium/lint/Context.h"
+#include "vanadium/lint/Problem.h"
 
 namespace vanadium::lint {
 
-void Linter::BindRule(Rule& rule) {
-  rule.Register([&](vanadium::ast::NodeKind kind) {
+void Linter::RegisterRule(const Rule& rule) {
+  rule.bind([&](ast::NodeKind kind) {
     matching_[kind].push_back(&rule);
   });
 }
 
-void Linter::Lint(const core::Program& program,
-                  lib::FunctionRef<void(const core::SourceFile&, ProblemSet)> report) const {
-  for (const auto& [filename, sf] : program.Files()) {
-    report(sf, Lint(sf));
-  }
-}
-
-ProblemSet Linter::Lint(const core::SourceFile& sf) const {
+std::vector<Problem> Linter::Lint(const core::SourceFile& sf, lib::Arena& arena) const {
   if (!sf.module.has_value()) {
     return {};
   }
 
-  Context ctx(sf);
+  Context ctx{sf, arena};
 
-  sf.ast.root->Accept([&](const vanadium::ast::Node* n) {
-    const auto it = matching_.find(n->nkind);
-    if (it != matching_.end()) {
-      for (auto* rule : it->second) {
-        rule->Check(ctx, n);
+  const auto fire_rules = [&](const ast::Node* n) {
+    if (auto it = matching_.find(n->nkind); it != matching_.end()) {
+      for (const auto* rule : it->second) {
+        RuleContext rule_ctx{ctx, *rule};
+        rule->check(rule_ctx, n);
       }
     }
+  };
+
+  fire_rules(sf.ast.root);
+  sf.ast.root->Accept([&](const ast::Node* n) {
+    fire_rules(n);
     return true;
   });
-  for (auto& rule : rules_) {
-    rule->Exit(ctx);
-  }
 
-  return std::move(ctx.GetProblems());
+  return std::move(ctx).Complete();
 }
 
-std::pair<std::optional<std::string>, ProblemSet> Linter::Fix(const core::SourceFile& sf, ProblemSet&& problems) const {
-  if (problems.empty()) {
-    return {std::nullopt, std::move(problems)};
+namespace {
+
+[[nodiscard]] bool Conflicts(const ast::Range& lhs, const ast::Range& rhs) {
+  const bool lhs_insertion = lhs.begin == lhs.end;
+  const bool rhs_insertion = rhs.begin == rhs.end;
+
+  if (lhs_insertion && rhs_insertion) {
+    return lhs.begin == rhs.begin;
   }
 
-  std::set<Autofix> fixes_buf;
-  const auto collect_fixes = [&fixes_buf](ProblemSet&& problems) -> const std::set<Autofix>& {
-    fixes_buf.clear();
-    for (const auto& problem : problems) {
-      if (problem.autofix.has_value()) {
-        fixes_buf.insert(std::move(*problem.autofix));
-      }
+  if (lhs_insertion) {
+    return rhs.begin <= lhs.begin && lhs.begin <= rhs.end;
+  }
+
+  if (rhs_insertion) {
+    return lhs.begin <= rhs.begin && rhs.begin <= lhs.end;
+  }
+
+  return lhs.begin < rhs.end && rhs.begin < lhs.end;
+}
+
+void SelectFixes(std::size_t current_src_len, const std::vector<Problem>& problems,
+                 std::vector<const Autofix*>& result) {
+  result.clear();
+
+  for (const auto& problem : problems) {
+    if (!problem.autofix) {
+      continue;
     }
-    return fixes_buf;
-  };
 
-  std::string buf;
-  std::string sbuf;
-  const auto attempt_fix = [&buf, &sbuf](std::string& source, const std::set<Autofix>& fixes) -> void {
-    const std::size_t predicted_size =
-        source.length() +
-        std::accumulate(fixes.begin(), fixes.end(), std::int64_t(0), [](std::int64_t acc, const Autofix& fix) {
-          return acc + (static_cast<std::int64_t>(fix.replacement.length()) - fix.range.Length());
-        });
-    buf.reserve(predicted_size);
-    sbuf.reserve(predicted_size);
+    const auto& autofix = *problem.autofix;
 
-    auto last_index = source.length();
-    for (const auto& fix : fixes | std::ranges::views::reverse) {
-      if (fix.range.end > last_index) {
-        continue;
-      }
-
-      //// buf = fix.replacement + source.substr(fix.range.end, last_index - fix.range.end) + buf; ////
-
-      sbuf.clear();
-      sbuf += fix.replacement;
-      sbuf += source.substr(fix.range.end, last_index - fix.range.end);
-      sbuf += buf;
-      std::swap(buf, sbuf);
-
-      last_index = fix.range.begin;
+    if (autofix.range.end > current_src_len) {
+      continue;
     }
-    source = source.substr(0, last_index) + buf;
-  };
 
-  std::string fixed_source(sf.ast.src);
+    const bool conflicts = std::ranges::any_of(result, [&autofix](const auto* accepted) {
+      return Conflicts(autofix.range, accepted->range);
+    });
+    if (conflicts) {
+      continue;
+    }
 
+    result.push_back(&autofix);
+  }
+}
+
+void ApplyFixes(std::string_view source, std::span<const Autofix* const> fixes, std::string& result) {
+  std::vector<const Autofix*> ordered;
+  ordered.assign(fixes.begin(), fixes.end());
+  std::ranges::sort(ordered, [](const Autofix* lhs, const Autofix* rhs) {
+    return lhs->range.begin < rhs->range.begin;
+  });
+
+  result.clear();
+  result.reserve(source.size());
+
+  std::size_t cursor = 0;
+  for (const auto* autofix : ordered) {
+    assert(autofix->range.begin >= cursor);
+    assert(autofix->range.end <= source.size());
+
+    result.append(source, cursor, autofix->range.begin - cursor);
+    result.append(autofix->replacement);
+
+    cursor = autofix->range.end;
+  }
+  result.append(source, cursor, source.size() - cursor);
+}
+
+}  // namespace
+
+std::expected<FixResult, FixApplyingFailure> Linter::Fix(const core::SourceFile& file,
+                                                         std::vector<Problem>&& original_problems,
+                                                         lib::Arena& parent_arena) const {
+  std::vector<const Autofix*> fixes;
+
+  auto& arena = *parent_arena.Alloc<lib::Arena>();
+
+  std::string fixed_source(file.ast.src);
+  std::string scratch_buf;
+  auto problems = std::move(original_problems);
+  //
   constexpr std::size_t kMaxPasses = 10;
   std::size_t pass;
   for (pass = 0; pass < kMaxPasses; pass++) {
-    const auto& fixes = collect_fixes(std::move(problems));
+    SelectFixes(fixed_source.size(), problems, fixes);
     if (fixes.empty()) {
       break;
     }
 
-    attempt_fix(fixed_source, fixes);
+    ApplyFixes(fixed_source, fixes, scratch_buf);
+    std::swap(fixed_source, scratch_buf);
 
-    // TODO: update SourceFile via Program
-    //       maybe stop injecting Filesystem into Program and supply file contents externally
-    //       + verify that emitted code can be parsed without errors at all beforehand
-    // This stub is needed just to collect stats
-    std::erase_if(problems, [](const Problem& p) {
-      return p.autofix.has_value();
+    const auto read_new_source_into_file = [&](std::string_view, std::string& srcbuf) -> void {
+      srcbuf = fixed_source;
+    };
+    file.program->Commit([&](auto& modify) {
+      modify.update(file.path, read_new_source_into_file);
     });
-    break;
-    // problems = Lint(program, sf);
+    arena.Reset();
+    problems = Lint(file, arena);
   }
 
   if (pass == kMaxPasses) {
-    throw "Failed to fix file";  // TODO
+    return std::unexpected{FixApplyingFailure{.passes = pass}};
   }
 
-  return {fixed_source, problems};
+  return FixResult{
+      .new_source = fixed_source,
+      .new_problems = std::move(problems),
+  };
 }
 
 }  // namespace vanadium::lint

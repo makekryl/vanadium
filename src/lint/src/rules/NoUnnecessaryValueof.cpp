@@ -9,28 +9,22 @@
 #include "vanadium/lint/Context.h"
 #include "vanadium/lint/Rule.h"
 
-namespace vanadium::lint {
-namespace rules {
+namespace vanadium::lint::rules {
 
-NoUnnecessaryValueof::NoUnnecessaryValueof() : Rule("no-unnecessary-valueof") {}
-
-void NoUnnecessaryValueof::Register(const MatcherRegistrar& match) const {
-  match(ast::NodeKind::CallExpr);
-}
-
-void NoUnnecessaryValueof::Check(Context& ctx, const ast::Node* node) {
-  const auto* m = node->As<ast::nodes::CallExpr>();
+namespace {
+void Check(RuleContext& ctx, const ast::Node* n) {
+  const auto* m = n->As<ast::nodes::CallExpr>();
   if (m->fun->nkind != ast::NodeKind::Ident || m->args->list.size() != 1) {
     return;
   }
 
-  const auto callee = ctx.GetFile().Text(m->fun);
+  const auto callee = ctx.File().Text(m->fun);
   if (callee != "valueof" && callee != "isvalue") {
     return;
   }
 
-  const auto* scope = core::semantic::utils::FindScope(ctx.GetFile().module->scope, m);
-  auto argtype = core::checker::ResolveExprSymbol(&ctx.GetFile(), scope, m->args->list[0]);
+  const auto* scope = core::semantic::utils::FindScope(ctx.File().module->scope, m);
+  auto argtype = core::checker::ResolveExprSymbol(&ctx.File(), scope, m->args->list[0]);
 
   if (!argtype || (argtype->Flags() & core::semantic::SymbolFlags::kTemplate)) {
     return;
@@ -45,9 +39,18 @@ void NoUnnecessaryValueof::Check(Context& ctx, const ast::Node* node) {
   }
 
   if (argtype.restriction == core::checker::TemplateRestrictionKind::kNone) [[unlikely]] {
-    ctx.Report(this, m->fun->nrange, std::format("{}'s argument is already a value", callee));
+    ctx.Report(m->fun->nrange, std::format("{}'s argument is already a value", callee), ProblemFlags::kUnnecessary);
   }
 }
+}  // namespace
 
-}  // namespace rules
-}  // namespace vanadium::lint
+constexpr Rule NoUnnecessaryValueof{
+    .name = "no-unnecessary-valueof",
+    .bind =
+        [](MatcherRegistrar match) {
+          match(ast::NodeKind::CallExpr);
+        },
+    .check = &Check,
+};
+
+}  // namespace vanadium::lint::rules

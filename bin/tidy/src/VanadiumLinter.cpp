@@ -22,16 +22,20 @@
 #include <vanadium/tooling/impl/SystemFS.h>
 #include <vanadium/version.h>
 
+#include "vanadium/lib/Arena.h"
 #include "vanadium/lint/rules/NoTransitiveImports.h"
 
+using namespace vanadium;
+
 namespace {
-vanadium::lint::Linter CreateLinter() {
-  vanadium::lint::Linter linter;
-  linter.RegisterRule<vanadium::lint::rules::NoEmpty>();
-  linter.RegisterRule<vanadium::lint::rules::NoUnusedVars>();
-  linter.RegisterRule<vanadium::lint::rules::NoUnusedImports>();
-  linter.RegisterRule<vanadium::lint::rules::NoUnnecessaryValueof>();
-  linter.RegisterRule<vanadium::lint::rules::NoTransitiveImports>();
+lint::Linter CreateLinter() {
+  lint::Linter linter;
+  linter.RegisterRule(lint::rules::NoEmpty);
+  linter.RegisterRule(lint::rules::NoEmpty);
+  linter.RegisterRule(lint::rules::NoUnusedVars);
+  linter.RegisterRule(lint::rules::NoUnusedImports);
+  linter.RegisterRule(lint::rules::NoUnnecessaryValueof);
+  linter.RegisterRule(lint::rules::NoTransitiveImports);
   return linter;
 }
 
@@ -74,6 +78,7 @@ int main(int argc, char* argv[]) {
   std::size_t total_problems = 0;
   std::size_t fixed_problems = 0;
   auto linter = CreateLinter();
+  lib::Arena lint_arena;
   for (const auto& project : solution->Projects()) {
     if (!project.managed) {
       continue;
@@ -85,36 +90,42 @@ int main(int argc, char* argv[]) {
         continue;
       }
 
+      lint_arena.Reset();
+
       cfmt::print(cfmt::emphasis::underline | cfmt::emphasis::bold, "{}\n", dir.Join(sf.path));
       if (!sf.ast.errors.empty()) {
         std::println("\tFile has syntax errors");
         continue;
       }
 
-      auto problems = linter.Lint(sf);
+      auto problems = linter.Lint(sf, lint_arena);
       if (use_autofix) {
         const auto initial_problems_count = problems.size();
-        const auto&& [fixed_source, refined_problems] = linter.Fix(sf, std::move(problems));
-        if (fixed_source) {
-          if (const auto& err = dir.WriteFile(sf.path, *fixed_source); err) {
-            std::println(
-                "{} {}",
-                cfmt::format(cfmt::fg(cfmt::color::red) | cfmt::emphasis::bold, "failed to write to file {}:", sf.path),
-                err->String());
-            return 2;
-          }
-          fixed_problems += (refined_problems.size() >= initial_problems_count)
-                                ? 0
-                                : (initial_problems_count - refined_problems.size());
+        const auto fix_result = linter.Fix(sf, std::move(problems), lint_arena);
+        if (!fix_result.has_value()) {
+          std::println("{}", cfmt::format(cfmt::fg(cfmt::color::red) | cfmt::emphasis::bold,
+                                          "failed to apply fixes to file {} after {} passes", sf.path,
+                                          fix_result.error().passes));
+          continue;
         }
-        problems = std::move(refined_problems);
+        if (const auto& err = dir.WriteFile(sf.path, fix_result->new_source); err) {
+          std::println(
+              "{} {}",
+              cfmt::format(cfmt::fg(cfmt::color::red) | cfmt::emphasis::bold, "failed to write to file {}:", sf.path),
+              err->String());
+          return 2;
+        }
+        fixed_problems += (fix_result->new_problems.size() >= initial_problems_count)
+                              ? 0
+                              : (initial_problems_count - fix_result->new_problems.size());
+        problems = std::move(fix_result->new_problems);
       }
       for (const auto& problem : problems) {
         const auto&& loc = sf.ast.lines.Translate(problem.range.begin);
         std::print(" {}   {}   {}  {}\n",
                    cfmt::format(cfmt::fg(cfmt::color::black), "{:5}:{:<3}", loc.line + 1, loc.column + 1),
                    cfmt::format(cfmt::fg(cfmt::color::tomato), "error"), std::format("{:<60}", problem.description),
-                   cfmt::format(cfmt::fg(cfmt::color::black), "{}", problem.reporter));
+                   cfmt::format(cfmt::fg(cfmt::color::black), "{}", problem.reporter->name));
       }
       total_problems += problems.size();
     }

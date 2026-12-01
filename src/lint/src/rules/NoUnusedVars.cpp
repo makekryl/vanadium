@@ -11,10 +11,7 @@
 #include "vanadium/lint/Context.h"
 #include "vanadium/lint/Rule.h"
 
-namespace vanadium::lint {
-namespace rules {
-
-NoUnusedVars::NoUnusedVars() : Rule("no-unused-vars") {}
+namespace vanadium::lint::rules {
 
 namespace {
 ast::Range GetVariableNameRange(const ast::Node* decl) {
@@ -29,8 +26,7 @@ ast::Range GetVariableNameRange(const ast::Node* decl) {
 }
 
 struct ScopeChecker {
-  const NoUnusedVars* rule;
-  Context& ctx;
+  RuleContext& ctx;
 
   void Check(const core::semantic::Scope* scope, std::unordered_set<std::string_view>* outer_used_vars) {
     std::unordered_set<std::string_view> used_vars;
@@ -64,7 +60,7 @@ struct ScopeChecker {
           return true;
         }
         case ast::NodeKind::Ident: {
-          used_vars.emplace(ctx.GetFile().Text(n));
+          used_vars.emplace(ctx.File().Text(n));
           return false;
         }
         default: {
@@ -86,8 +82,9 @@ struct ScopeChecker {
       }
       const auto& name = sym.GetName();
       if (!used_vars.contains(name)) {
-        ctx.Report(rule, GetVariableNameRange(sym.Declaration()),
-                   std::format("{} '{}' is not used", is_argument ? "argument" : "variable", name));
+        ctx.Report(GetVariableNameRange(sym.Declaration()),
+                   std::format("{} '{}' is not used", is_argument ? "argument" : "variable", name),
+                   ProblemFlags::kUnnecessary);
       } else {
         used_vars.erase(name);
       }
@@ -98,12 +95,11 @@ struct ScopeChecker {
     }
   }
 };
-}  // namespace
 
-void NoUnusedVars::Exit(Context& ctx) {
-  for (const auto& sym : ctx.GetFile().module->scope->symbols.Enumerate() | std::ranges::views::values) {
+void Check(RuleContext& ctx, const ast::Node*) {
+  for (const auto& sym : ctx.File().module->scope->symbols.Enumerate() | std::ranges::views::values) {
     const auto perform_check = [&] {
-      ScopeChecker{.rule = this, .ctx = ctx}.Check(sym.OriginatedScope(), nullptr);
+      ScopeChecker{ctx}.Check(sym.OriginatedScope(), nullptr);
     };
     if (sym.Flags() & core::semantic::SymbolFlags::kFunction) {
       const auto* funcdecl = sym.Declaration()->As<ast::nodes::FuncDecl>();
@@ -114,7 +110,16 @@ void NoUnusedVars::Exit(Context& ctx) {
       perform_check();
     }
   }
+}
+}  // namespace
+
+constexpr Rule NoUnusedVars{
+    .name = "no-unused-vars",
+    .bind =
+        [](MatcherRegistrar match) {
+          match(ast::NodeKind::RootNode);
+        },
+    .check = &Check,
 };
 
-}  // namespace rules
-}  // namespace vanadium::lint
+}  // namespace vanadium::lint::rules

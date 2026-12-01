@@ -7,27 +7,14 @@
 
 namespace vanadium::lint {
 
-using MatcherRegistrar = lib::Consumer<vanadium::ast::NodeKind>;
+class RuleContext;
 
-class Context;
+using MatcherRegistrar = lib::Consumer<ast::NodeKind>;
 
-class Rule {
- public:
-  Rule(std::string_view name) : name_(name) {}
-
-  virtual ~Rule() = default;
-
-  virtual void Register(const MatcherRegistrar&) const {};  // TODO: reconsider constness
-
-  virtual void Check(Context&, const ast::Node*) {};
-  virtual void Exit(Context&) {};
-
-  [[nodiscard]] std::string_view GetName() const {
-    return name_;
-  }
-
- private:
-  const std::string_view name_;
+struct Rule {
+  const std::string_view name;
+  void (*bind)(MatcherRegistrar);
+  void (*check)(RuleContext&, const ast::Node*);
 };
 
 }  // namespace vanadium::lint

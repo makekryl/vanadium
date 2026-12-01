@@ -1,8 +1,13 @@
-file(GLOB_RECURSE BUILTIN_RULES_FILES CONFIGURE_DEPENDS src/rules/*.cpp)
-
 add_library(vanadium_lint STATIC
   src/Linter.cpp
-  ${BUILTIN_RULES_FILES}
+  src/Problem.cpp
+
+  src/rules/NoEmpty.cpp
+  src/rules/NoTransitiveImports.cpp
+  src/rules/NoUnnecessaryValueof.cpp
+  src/rules/NoUnusedImports.cpp
+  src/rules/NoUnusedVars.cpp
+  src/rules/PreferConst.cpp
 )
 
 target_include_directories(vanadium_lint PUBLIC

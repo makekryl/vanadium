@@ -19,11 +19,11 @@ namespace vanadium::ls {
 
 void SetupTools(LsContext& ctx) {
   // TODO: support linter configuration
-  ctx.linter->RegisterRule<lint::rules::NoEmpty>();
-  ctx.linter->RegisterRule<lint::rules::NoUnusedVars>();
-  ctx.linter->RegisterRule<lint::rules::NoUnusedImports>();
-  ctx.linter->RegisterRule<lint::rules::NoUnnecessaryValueof>();
-  ctx.linter->RegisterRule<lint::rules::NoTransitiveImports>();
+  ctx.linter->RegisterRule(lint::rules::NoEmpty);
+  ctx.linter->RegisterRule(lint::rules::NoUnusedVars);
+  ctx.linter->RegisterRule(lint::rules::NoUnusedImports);
+  ctx.linter->RegisterRule(lint::rules::NoUnnecessaryValueof);
+  ctx.linter->RegisterRule(lint::rules::NoTransitiveImports);
 
   if (!ctx.solution) {
     return;

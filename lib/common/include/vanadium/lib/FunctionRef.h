@@ -17,7 +17,7 @@ class FunctionRef<TReturn(TParams...)> final {
   constexpr FunctionRef(std::nullptr_t) {};
 
   template <typename Func>
-  FunctionRef(const Func& func) : FunctionRef((void*)(&func), invoke_lambda<Func>) {}
+  FunctionRef(const Func& func) noexcept : FunctionRef((void*)(&func), invoke_lambda<Func>) {}
 
   constexpr operator bool() const noexcept {
     return vptr_ != nullptr;

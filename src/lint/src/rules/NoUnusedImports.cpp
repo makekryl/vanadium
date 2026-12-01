@@ -1,21 +1,21 @@
 #include "vanadium/lint/rules/NoUnusedImports.h"
 
 #include <cstdio>
+#include <cstdlib>
 #include <format>
 #include <ranges>
 #include <string_view>
 #include <unordered_set>
+#include <utility>
 
 #include <vanadium/ast/ASTNodes.h>
 #include <vanadium/core/Program.h>
 
 #include "vanadium/lint/Context.h"
+#include "vanadium/lint/Problem.h"
 #include "vanadium/lint/Rule.h"
 
-namespace vanadium::lint {
-namespace rules {
-
-NoUnusedImports::NoUnusedImports() : Rule("no-unused-imports") {}
+namespace vanadium::lint::rules {
 
 namespace {
 const core::ImportDescriptor& FindImport(const core::ModuleDescriptor& module, std::string_view import, bool transit) {
@@ -27,19 +27,18 @@ const core::ImportDescriptor& FindImport(const core::ModuleDescriptor& module, s
     return *it;
   }
 
-  // TODO: push error
-  throw "this should never happen";
+  std::unreachable();
 }
-}  // namespace
 
-void NoUnusedImports::Exit(Context& ctx) {
+void Check(RuleContext& ctx, const ast::Node*) {
   const auto report_import = [&](const ast::nodes::ImportDecl* decl, std::string&& message) {
-    ctx.Report(this, decl->nrange, std::move(message), Autofix::Removal(ctx.GetFile(), decl->parent->nrange));
+    ctx.Report(decl->nrange, std::move(message), ProblemFlags::kUnnecessary,
+               Autofix::Removal(ctx.File(), decl->parent->nrange, "Remove unused import"));
   };
 
   std::unordered_set<std::string_view> unused_imports;
   std::unordered_set<std::string_view> unused_transit_imports;
-  for (const auto& [import, desc] : ctx.GetFile().module->imports) {
+  for (const auto& [import, desc] : ctx.File().module->imports) {
     if (desc.is_public || desc.used_directly) {
       continue;
     }
@@ -50,30 +49,39 @@ void NoUnusedImports::Exit(Context& ctx) {
     unused_imports.insert(import);
   }
 
-  for (const auto& dependency : ctx.GetFile().module->dependencies | std::ranges::views::keys) {
+  for (const auto& dependency : ctx.File().module->dependencies | std::ranges::views::keys) {
     unused_imports.erase(dependency->name);
   }
   for (const auto& import : unused_imports) {
-    const auto* module = ctx.GetProgram().GetModule(import);
+    const auto* module = ctx.Program().GetModule(import);
     if (module == nullptr || !module->sf->ast.errors.empty()) {
       continue;
     }
-    const auto* decl = FindImport(*ctx.GetFile().module, import, false).declaration;
-    report_import(decl, std::format("imported module '{}' is not used directly", import));
+    const auto* decl = FindImport(*ctx.File().module, import, false).declaration;
+    report_import(decl, "imported module is not used directly");
   }
 
-  for (const auto& used_transit : ctx.GetFile().module->transitive_dependency_providers) {
+  for (const auto& used_transit : ctx.File().module->transitive_dependency_providers) {
     unused_transit_imports.erase(used_transit->name);
   }
   for (const auto& import : unused_transit_imports) {
-    const auto* module = ctx.GetProgram().GetModule(import);
+    const auto* module = ctx.Program().GetModule(import);
     if (module == nullptr || !module->sf->ast.errors.empty()) {
       continue;
     }
-    const auto* decl = FindImport(*ctx.GetFile().module, import, true).declaration;
-    report_import(decl, std::format("public imports of imported module '{}' are not used", import));
+    const auto* decl = FindImport(*ctx.File().module, import, true).declaration;
+    report_import(decl, "public imports of imported module '{}' are not used");
   }
+}
+}  // namespace
+
+constexpr Rule NoUnusedImports{
+    .name = "no-unused-imports",
+    .bind =
+        [](MatcherRegistrar match) {
+          match(ast::NodeKind::RootNode);
+        },
+    .check = &Check,
 };
 
-}  // namespace rules
-}  // namespace vanadium::lint
+}  // namespace vanadium::lint::rules

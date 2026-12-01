@@ -12,10 +12,11 @@
 #include <LSProtocol.h>
 
 #include <vanadium/core/Program.h>
+#include <vanadium/lib/Arena.h>
 #include <vanadium/lib/ArenaString.h>
-#include <vanadium/lint/Context.h>
 #include <vanadium/lint/Linter.h>
 
+#include "vanadium/lint/Problem.h"
 #include "vanadium/ls/LanguageServerConv.h"
 #include "vanadium/ls/LanguageServerSession.h"
 #include "vanadium/ls/detail/CodeAction.h"
@@ -23,7 +24,20 @@
 namespace vanadium::ls::detail {
 
 namespace {
-void CollectModuleDiagnostics(const core::SourceFile& file, std::vector<lsp::Diagnostic>& diags, LsSessionRef& d) {
+
+std::vector<lsp::DiagnosticTag> MapProblemFlagsToLspDiagTags(lint::ProblemFlags flags) {
+  std::vector<lsp::DiagnosticTag> result;
+  if (flags & lint::ProblemFlags::kUnnecessary) {
+    result.push_back(lsp::DiagnosticTag::kUnnecessary);
+  }
+  if (flags & lint::ProblemFlags::kDeprecated) {
+    result.push_back(lsp::DiagnosticTag::kDeprecated);
+  }
+  return result;
+}
+
+void CollectModuleDiagnostics(const core::SourceFile& file, const lint::Linter& linter, lib::Arena& arena,
+                              std::vector<lsp::Diagnostic>& diags) {
   assert(file.module.has_value());
 
   const auto& program = *file.program;
@@ -37,7 +51,7 @@ void CollectModuleDiagnostics(const core::SourceFile& file, std::vector<lsp::Dia
         .range = conv::ToLSPRange(import.declaration->parent->nrange, file.ast),
         .severity = lsp::DiagnosticSeverity::kError,
         .source = "vanadium",
-        .message = lib::FormatStringToArena(d.arena, "module '{}' not found", import_name),
+        .message = lib::FormatStringToArena(arena, "module '{}' not found", import_name),
     });
   }
 
@@ -47,7 +61,7 @@ void CollectModuleDiagnostics(const core::SourceFile& file, std::vector<lsp::Dia
         .range = conv::ToLSPRange(ident->nrange, file.ast),
         .severity = lsp::DiagnosticSeverity::kError,
         .source = "vanadium",
-        .message = lib::FormatStringToArena(d.arena, "use of unknown symbol '{}'", ident->On(file.ast.src)),
+        .message = lib::FormatStringToArena(arena, "use of unknown symbol '{}'", ident->On(file.ast.src)),
         .data = {{
             {codeAction::kPayloadKeyUnresolved, 1},  // TODO: replace with bitmask when there will be more options
         }},
@@ -55,22 +69,22 @@ void CollectModuleDiagnostics(const core::SourceFile& file, std::vector<lsp::Dia
     // item.data. // TODO
   }
 
-  const auto& problems = *d.arena.Alloc<lint::ProblemSet>(d.tools.linter.Lint(file));
+  const auto& problems = arena.Take(linter.Lint(file, arena));
   for (const auto& problem : problems) {
     diags.emplace_back(lsp::Diagnostic{
         .range = conv::ToLSPRange(problem.range, file.ast),
         .severity = lsp::DiagnosticSeverity::kWarning,  // TODO
-        .code = problem.reporter,
+        .code = problem.reporter->name,
         .source = "vanadium-tidy",
         .message = problem.description,
-        .tags = std::vector<lsp::DiagnosticTag>{lsp::DiagnosticTag::kUnnecessary},  // TODO
+        .tags = MapProblemFlagsToLspDiagTags(problem.flags),
     });
     if (problem.autofix) {
       diags.back().data = glz::generic{
           {
               codeAction::kPayloadKeyAutofix,
               {
-                  {"title", "Remove unused import"},
+                  {"title", problem.autofix->action_label},
                   {"range", {problem.autofix->range.begin, problem.autofix->range.end}},
                   {"replacement", problem.autofix->replacement},
               },
@@ -83,7 +97,7 @@ void CollectModuleDiagnostics(const core::SourceFile& file, std::vector<lsp::Dia
 
 std::vector<lsp::Diagnostic> CollectDiagnostics(const core::SourceFile& file, LsSessionRef d) {
   std::vector<lsp::Diagnostic> diags;  // TODO: preallocate memory
-  diags.reserve(256);                  // this is not real
+  diags.reserve(file.ast.errors.size() + file.semantic_errors.size() + file.type_errors.size() + 4);
 
   for (const auto& err : file.ast.errors) {
     diags.emplace_back(lsp::Diagnostic{
@@ -116,7 +130,7 @@ std::vector<lsp::Diagnostic> CollectDiagnostics(const core::SourceFile& file, Ls
   }
 
   if (file.module.has_value()) {
-    CollectModuleDiagnostics(file, diags, d);
+    CollectModuleDiagnostics(file, d.tools.linter, d.arena, diags);
   }
 
   return diags;

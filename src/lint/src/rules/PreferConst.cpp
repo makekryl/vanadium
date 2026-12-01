@@ -10,15 +10,12 @@
 #include "vanadium/lint/Context.h"
 #include "vanadium/lint/Rule.h"
 
-namespace vanadium::lint {
-namespace rules {
-
-PreferConst::PreferConst() : Rule("prefer-const") {}
+namespace vanadium::lint::rules {
 
 namespace {
+
 struct ScopeChecker {
-  Rule* rule;
-  Context& ctx;
+  RuleContext& ctx;
 
   void CheckScope(const core::semantic::Scope* scope, std::unordered_set<std::string_view>* outer_mutable_vars) {
     std::unordered_set<std::string_view> mutable_vars;
@@ -27,7 +24,7 @@ struct ScopeChecker {
     }
 
     const auto ack_mut = [&](const ast::Node* n) {
-      mutable_vars.insert(ctx.GetFile().Text(n));
+      mutable_vars.insert(ctx.File().Text(n));
     };
 
     const ast::NodeInspector inspector = [&](const ast::Node* n) {
@@ -56,7 +53,7 @@ struct ScopeChecker {
               continue;
             }
             if (func == nullptr) {
-              const auto* res = scope->Resolve(ctx.GetFile().Text(ce->fun));
+              const auto* res = scope->Resolve(ctx.File().Text(ce->fun));
               if (res == nullptr || !(res->Flags() & core::semantic::SymbolFlags::kFunction)) {
                 break;
               }
@@ -93,7 +90,7 @@ struct ScopeChecker {
       }
       const auto& name = sym.GetName();
       if (!mutable_vars.contains(name)) {
-        ctx.Report(rule, sym.Declaration()->nrange, std::format("'{}' can be made const", name));
+        ctx.Report(sym.Declaration()->nrange, std::format("'{}' can be made const", name));
       } else {
         mutable_vars.erase(name);
       }
@@ -104,16 +101,24 @@ struct ScopeChecker {
     }
   }
 };
-}  // namespace
 
-void PreferConst::Exit(Context& ctx) {
-  ScopeChecker checker{.rule = this, .ctx = ctx};
-  for (const auto& sym : ctx.GetFile().module->scope->symbols.Enumerate() | std::ranges::views::values) {
+void Check(RuleContext& ctx, const ast::Node*) {
+  ScopeChecker checker{ctx};
+  for (const auto& sym : ctx.File().module->scope->symbols.Enumerate() | std::ranges::views::values) {
     if (sym.Flags() & core::semantic::SymbolFlags::kFunction) {
       checker.CheckScope(sym.OriginatedScope(), nullptr);
     }
   }
+}
+}  // namespace
+
+constexpr Rule PreferConst{
+    .name = "prefer-const",
+    .bind =
+        [](MatcherRegistrar match) {
+          match(ast::NodeKind::RootNode);
+        },
+    .check = &Check,
 };
 
-}  // namespace rules
-}  // namespace vanadium::lint
+}  // namespace vanadium::lint::rules

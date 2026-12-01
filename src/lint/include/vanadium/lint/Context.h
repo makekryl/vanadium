@@ -1,76 +1,69 @@
 #pragma once
 
-#include <set>
 #include <string>
+#include <vector>
 
 #include <vanadium/ast/ASTTypes.h>
 #include <vanadium/core/Program.h>
 
+#include "vanadium/lib/Arena.h"
+#include "vanadium/lint/Problem.h"
 #include "vanadium/lint/Rule.h"
 
 namespace vanadium::lint {
 
-struct Autofix {
-  ast::Range range;
-  std::string replacement;
-
-  [[nodiscard]] auto operator<=>(const Autofix& other) const {
-    return range <=> other.range;
-  }
-
-  static Autofix Removal(const core::SourceFile& file, const ast::Range& range) {
-    return {
-        .range =
-            {
-                .begin = range.begin,
-                .end = range.end + (file.ast.src[range.end] == '\n' ? 1 : 0),
-            },
-        .replacement = "",
-    };
-  }
-};
-
-struct Problem {
-  ast::Range range;
-  std::string description;
-  std::string_view reporter;
-  std::optional<Autofix> autofix;
-
-  [[nodiscard]] auto operator<=>(const Problem& other) const {
-    return range <=> other.range;
-  }
-};
-
-using ProblemSet = std::set<Problem>;
-
 class Context {
  public:
-  Context(const core::SourceFile& sf) : sf_(&sf) {}
+  Context(const core::SourceFile& sf, lib::Arena& arena) : sf_(&sf), arena_{arena} {}
 
-  void Report(const Rule* reporter, const ast::Range& range, std::string&& message,
-              std::optional<Autofix>&& autofix = std::nullopt) {
-    problems_.emplace(range, std::move(message), reporter->GetName(), std::move(autofix));
-  }
-
-  [[nodiscard]] const ProblemSet& GetProblems() const {
-    return problems_;
-  }
-
-  ProblemSet&& GetProblems() {
-    return std::move(problems_);
-  }
-
-  [[nodiscard]] const core::Program& GetProgram() const {
-    return *sf_->program;
+  void Report(const Rule& reporter, const ast::Range& range, std::string&& description,
+              ProblemFlags flags = ProblemFlags::kNone, std::optional<Autofix> autofix = std::nullopt) {
+    const auto* p_autofix = autofix ? &arena_.Take(std::move(*autofix)) : nullptr;
+    problems_.emplace_back(range, std::move(description), &reporter, p_autofix, flags);
   }
 
   [[nodiscard]] const core::SourceFile& GetFile() const {
     return *sf_;
   }
 
+  [[nodiscard]] lib::Arena& Arena() const {
+    return arena_;
+  }
+
+  std::vector<Problem>&& Complete() && {
+    return std::move(problems_);
+  }
+
  private:
-  ProblemSet problems_;
+  std::vector<Problem> problems_;
   const core::SourceFile* sf_;
+  lib::Arena& arena_;
+};
+
+class RuleContext {
+ public:
+  RuleContext(Context& ctx, const Rule& rule) : ctx_{ctx}, rule_{rule} {}
+
+  void Report(const ast::Range& range, std::string&& description, ProblemFlags flags = ProblemFlags::kNone,
+              std::optional<Autofix> autofix = std::nullopt) {
+    ctx_.Report(rule_, range, std::move(description), flags, std::move(autofix));
+  }
+
+  [[nodiscard]] const core::SourceFile& File() const noexcept {
+    return ctx_.GetFile();
+  }
+
+  [[nodiscard]] const core::Program& Program() const noexcept {
+    return *File().program;
+  }
+
+  [[nodiscard]] lib::Arena& Arena() const {
+    return ctx_.Arena();
+  }
+
+ private:
+  Context& ctx_;
+  const Rule& rule_;
 };
 
 }  // namespace vanadium::lint
