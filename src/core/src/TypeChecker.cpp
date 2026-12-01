@@ -898,7 +898,7 @@ const semantic::Symbol* TryResolveExprSymbolViaHierarchy(const SourceFile* file,
     }
     case ast::NodeKind::BinaryExpr: {
       const auto* m = expr->parent->As<ast::nodes::BinaryExpr>();
-      if (m->op.kind != ast::TokenKind::COLON) {
+      if (m->op.kind != ast::TokenKind::COLON || expr != m->y) {
         return nullptr;
       }
       const auto left_sym = ResolveExprSymbol(file, scope, m->x);
@@ -1830,7 +1830,7 @@ InstantiatedType BasicTypeChecker::CheckType(const ast::Node* n, InstantiatedTyp
         resulting_type.sym = x_type.sym;
         resulting_type.is_instance = true;
         resulting_type.restriction = desired_type.restriction;
-        if (x_type.sym->Flags() & semantic::SymbolFlags::kComponent) {
+        if (x_type.sym && x_type.sym->Flags() & semantic::SymbolFlags::kComponent) {
           // todo??
           CheckType(m->y);
           const auto* pure_y = m->y;
