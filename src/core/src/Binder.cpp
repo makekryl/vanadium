@@ -441,6 +441,7 @@ bool Binder::Inspect(const ast::Node* n) {
                       auto* anytype_def = cobuilder.NewNode<ast::nodes::Definition>([&](auto& def) {
                         auto* stdecl = cobuilder.NewNode<ast::nodes::StructTypeDecl>([&](auto& stdecl) {
                           cobuilder.NewIdent(stdecl.name.emplace(), anytype_tok.range);  // anytype
+                          stdecl.kind = {.range = {}, .kind = ast::TokenKind::UNION};
                         });
                         def.def = stdecl;
 

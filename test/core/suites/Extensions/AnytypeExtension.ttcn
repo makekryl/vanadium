@@ -14,6 +14,12 @@ function f() {
                  + ant.RecR    // EXPECT_ERROR
                            .r  // EXPECT_ERROR
                  ;
+
+  var anytype dummy := { };  // EXPECT_ERROR
+  var anytype nonExistent := { RecR := 42 };  // EXPECT_ERROR
+  var anytype antRecA := { RecA := { a := 1 } };
+  var anytype antRecB := { RecB := { b := 1 } };
+  var anytype antRecC := { RecC := { c := 1 } };
 }
 
 } with {
