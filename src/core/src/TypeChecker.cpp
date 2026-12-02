@@ -2561,7 +2561,7 @@ bool BasicTypeChecker::Inspect(const ast::Node* n) {
       return false;
     }
     case ast::NodeKind::DoWhileStmt: {
-      const auto* m = n->As<ast::nodes::WhileStmt>();
+      const auto* m = n->As<ast::nodes::DoWhileStmt>();
 
       if (m->cond) [[likely]] {
         const InstantiatedType expected_type{.sym = &builtins::kBoolean};

@@ -8,6 +8,9 @@
   11:10: expected value of type 'boolean', got 'integer'
       while (1) { }  // EXPECT_ERROR
              ~                      
+  16:17: expected value of type 'boolean', got 'integer'
+      do { } while (1);  // EXPECT_ERROR
+                    ~                   
   19:28: expected value of type 'boolean', got 'integer'
       for (var integer k := 0; 1; k := k + 1) { }  // EXPECT_ERROR
                                ~                                  
