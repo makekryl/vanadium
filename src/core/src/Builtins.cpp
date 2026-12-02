@@ -97,7 +97,7 @@ const semantic::Scope* const kBuiltinsScope = [] {
         scope->symbols.Add({
             recover_name(sf.Text(*m->name)),
             m,
-            semantic::SymbolFlags::Value(semantic::SymbolFlags::kFunction | semantic::SymbolFlags::kBuiltin),
+            semantic::SymbolFlags(semantic::SymbolFlags::kFunction | semantic::SymbolFlags::kBuiltin),
         });
         return false;
       }
@@ -106,8 +106,8 @@ const semantic::Scope* const kBuiltinsScope = [] {
         scope->symbols.Add({
             "create",
             m,
-            semantic::SymbolFlags::Value(semantic::SymbolFlags::kFunction | semantic::SymbolFlags::kVisibilityStatic |
-                                         semantic::SymbolFlags::kBuiltin),
+            semantic::SymbolFlags(semantic::SymbolFlags::kFunction | semantic::SymbolFlags::kVisibilityStatic |
+                                  semantic::SymbolFlags::kBuiltin),
         });
         return false;
       }
@@ -117,7 +117,7 @@ const semantic::Scope* const kBuiltinsScope = [] {
           scope->symbols.Add({
               recover_name(sf.Text(*d->name)),
               d,
-              semantic::SymbolFlags::Value(semantic::SymbolFlags::kVariable | semantic::SymbolFlags::kBuiltin),
+              semantic::SymbolFlags(semantic::SymbolFlags::kVariable | semantic::SymbolFlags::kBuiltin),
           });
         }
         return false;
@@ -166,22 +166,22 @@ const semantic::Scope* const kBuiltinsScope = [] {
           prev_scope->symbols.Add({
               "timer",
               m,
-              semantic::SymbolFlags::Value(semantic::SymbolFlags::kClassType | semantic::SymbolFlags::kBuiltin),
+              semantic::SymbolFlags(semantic::SymbolFlags::kClassType | semantic::SymbolFlags::kBuiltin),
               scope,
           });
         } else if (name == "BuiltinTestcaseType") {
           prev_scope->symbols.Add({
               name,
               m,
-              semantic::SymbolFlags::Value(semantic::SymbolFlags::kClassType | semantic::SymbolFlags::kBuiltin |
-                                           semantic::SymbolFlags::kAnonymous),
+              semantic::SymbolFlags(semantic::SymbolFlags::kClassType | semantic::SymbolFlags::kBuiltin |
+                                    semantic::SymbolFlags::kAnonymous),
               scope,
           });
         } else {
           const auto* sym = sf.arena.Alloc<semantic::Symbol>(semantic::Symbol{
               name,
               m,
-              semantic::SymbolFlags::Value(semantic::SymbolFlags::kClassType | semantic::SymbolFlags::kBuiltin),
+              semantic::SymbolFlags(semantic::SymbolFlags::kClassType | semantic::SymbolFlags::kBuiltin),
               scope,
           });
 

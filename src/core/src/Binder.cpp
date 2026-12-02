@@ -235,12 +235,12 @@ class Binder {
   };
 
   // returns true if resolution is done internally, otherwise false
-  bool AugmentByExtensible(std::string_view extensible, SymbolFlags::Value flags_mask, std::invocable auto f,
+  bool AugmentByExtensible(std::string_view extensible, SymbolFlags flags_mask, std::invocable auto f,
                            const ast::Range& errrange = {});
-  bool AugmentByExtensibles(std::string_view extensibles, SymbolFlags::Value flags_mask, std::invocable auto f);
+  bool AugmentByExtensibles(std::string_view extensibles, SymbolFlags flags_mask, std::invocable auto f);
 
-  Symbol BindListSpec(std::string_view name, SymbolFlags::Value flags, const ast::nodes::ListSpec*);
-  std::optional<Symbol> BindTypeSpec(std::string_view name, SymbolFlags::Value flags, const ast::nodes::TypeSpec*);
+  Symbol BindListSpec(std::string_view name, SymbolFlags flags, const ast::nodes::ListSpec*);
+  std::optional<Symbol> BindTypeSpec(std::string_view name, SymbolFlags flags, const ast::nodes::TypeSpec*);
   SymbolTable& BindFields(ast::NodeSpan<ast::nodes::Field>);
   SymbolTable& BindEnumMembers(ast::NodeSpan<ast::nodes::Expr>);
 
@@ -319,7 +319,7 @@ bool Binder::Hoist(const ast::Node* n) {
   return true;
 }
 
-bool Binder::AugmentByExtensible(std::string_view extensible, SymbolFlags::Value flags_mask, std::invocable auto f,
+bool Binder::AugmentByExtensible(std::string_view extensible, SymbolFlags flags_mask, std::invocable auto f,
                                  const ast::Range& errrange) {
   const auto* sym = scope_->ResolveOwn(extensible);
   if (!sym) {
@@ -380,7 +380,7 @@ bool Binder::AugmentByExtensible(std::string_view extensible, SymbolFlags::Value
   return true;
 }
 
-bool Binder::AugmentByExtensibles(std::string_view extensibles, SymbolFlags::Value flags_mask, std::invocable auto f) {
+bool Binder::AugmentByExtensibles(std::string_view extensibles, SymbolFlags flags_mask, std::invocable auto f) {
   if (auto extension_base = lib::DelimitedStringView<','>{extensibles}.range(); !extension_base.empty()) {
     bool pass_to_xbind{false};
     for (const auto& ename : extension_base) {
@@ -584,7 +584,7 @@ bool Binder::Inspect(const ast::Node* n) {
         members = &BindFields(m->fields);
       });
 
-      SymbolFlags::Value flags = SymbolFlags::kStructuralType;
+      SymbolFlags flags = SymbolFlags::kStructuralType;
       if (m->kind.kind == ast::TokenKind::UNION) {
         flags = SymbolFlags::kUnionStructuralType;
       }
@@ -1027,7 +1027,7 @@ bool Binder::Inspect(const ast::Node* n) {
           AddSymbol({
               "value",
               pseudoarg,
-              SymbolFlags::Value(SymbolFlags::kArgument | SymbolFlags::kAnonymous),
+              SymbolFlags(SymbolFlags::kArgument | SymbolFlags::kAnonymous),
           });
           Visit(m->body);
         });
@@ -1061,7 +1061,7 @@ bool Binder::Inspect(const ast::Node* n) {
   return true;
 }
 
-Symbol Binder::BindListSpec(std::string_view name, SymbolFlags::Value flags, const ast::nodes::ListSpec* ls) {
+Symbol Binder::BindListSpec(std::string_view name, SymbolFlags flags, const ast::nodes::ListSpec* ls) {
   SymbolTable* containment{nullptr};
   //
   if (ls->elemtype->nkind != ast::NodeKind::RefSpec) {
@@ -1077,11 +1077,10 @@ Symbol Binder::BindListSpec(std::string_view name, SymbolFlags::Value flags, con
     Visit(ls->elemtype);
   }
   //
-  return Symbol{name, ls, SymbolFlags::Value(flags | SymbolFlags::kListType), containment};
+  return Symbol{name, ls, SymbolFlags(flags | SymbolFlags::kListType), containment};
 }
 
-std::optional<Symbol> Binder::BindTypeSpec(std::string_view name, SymbolFlags::Value flags,
-                                           const ast::nodes::TypeSpec* spec) {
+std::optional<Symbol> Binder::BindTypeSpec(std::string_view name, SymbolFlags flags, const ast::nodes::TypeSpec* spec) {
   switch (spec->nkind) {
     case ast::NodeKind::StructSpec: {
       const auto* m = spec->As<ast::nodes::StructSpec>();
@@ -1090,7 +1089,7 @@ std::optional<Symbol> Binder::BindTypeSpec(std::string_view name, SymbolFlags::V
       return Symbol{
           name,
           spec,
-          SymbolFlags::Value(flags | kind_flag),
+          SymbolFlags(flags | kind_flag),
           &BindFields(m->fields),
       };
     }
@@ -1101,7 +1100,7 @@ std::optional<Symbol> Binder::BindTypeSpec(std::string_view name, SymbolFlags::V
           Visit(val->As<ast::nodes::CallExpr>()->args);
         }
       }
-      return Symbol{name, spec, SymbolFlags::Value(flags | SymbolFlags::kEnumType),
+      return Symbol{name, spec, SymbolFlags(flags | SymbolFlags::kEnumType),
                     &BindEnumMembers(spec->As<ast::nodes::EnumSpec>()->values)};
     }
     case ast::NodeKind::ListSpec: {

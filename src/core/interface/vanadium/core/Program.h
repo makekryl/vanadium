@@ -29,7 +29,7 @@ struct ExternallyResolvedGroup {
   std::vector<semantic::Scope*> scopes;
 
   lib::DelimitedStringView<','> augmentation_providers;
-  semantic::SymbolFlags::Value augmentation_provider_required_flags;
+  semantic::SymbolFlags augmentation_provider_required_flags;
   bool augmentation_providers_injected{false};
 
   lib::Bitset resolution_set;

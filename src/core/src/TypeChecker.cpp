@@ -29,33 +29,25 @@ const semantic::Symbol kTypeError{"<error-type>", nullptr, semantic::SymbolFlags
 
 const semantic::Symbol kVoidType{"<void>", nullptr, semantic::SymbolFlags::kBuiltinType};
 
-const semantic::Symbol kNotUsed{"<->", nullptr, semantic::SymbolFlags::Value(semantic::SymbolFlags::kBuiltinType)};
+const semantic::Symbol kNotUsed{"<->", nullptr, semantic::SymbolFlags(semantic::SymbolFlags::kBuiltinType)};
 
-const semantic::Symbol kUncheckedType{
-    "<suppress>", nullptr,
-    semantic::SymbolFlags::Value(semantic::SymbolFlags::kBuiltinType | semantic::SymbolFlags::kAnonymous)};
-const semantic::Symbol kInferType{
-    "<infer>", nullptr,
-    semantic::SymbolFlags::Value(semantic::SymbolFlags::kBuiltinType | semantic::SymbolFlags::kAnonymous)};
-const semantic::Symbol kInferElementType{
-    "<infer_element>", nullptr,
-    semantic::SymbolFlags::Value(semantic::SymbolFlags::kBuiltinType | semantic::SymbolFlags::kAnonymous)};
-const semantic::Symbol kVarargsType{
-    "<varargs>", nullptr,
-    semantic::SymbolFlags::Value(semantic::SymbolFlags::kBuiltinType | semantic::SymbolFlags::kAnonymous)};
-const semantic::Symbol kAltstepType{
-    "<altstep>", nullptr,
-    semantic::SymbolFlags::Value(semantic::SymbolFlags::kBuiltinType | semantic::SymbolFlags::kAnonymous)};
+const semantic::Symbol kUncheckedType{"<suppress>", nullptr,
+                                      semantic::SymbolFlags::kBuiltinType | semantic::SymbolFlags::kAnonymous};
+const semantic::Symbol kInferType{"<infer>", nullptr,
+                                  semantic::SymbolFlags::kBuiltinType | semantic::SymbolFlags::kAnonymous};
+const semantic::Symbol kInferElementType{"<infer_element>", nullptr,
+                                         semantic::SymbolFlags::kBuiltinType | semantic::SymbolFlags::kAnonymous};
+const semantic::Symbol kVarargsType{"<varargs>", nullptr,
+                                    semantic::SymbolFlags::kBuiltinType | semantic::SymbolFlags::kAnonymous};
+const semantic::Symbol kAltstepType{"<altstep>", nullptr,
+                                    semantic::SymbolFlags::kBuiltinType | semantic::SymbolFlags::kAnonymous};
 
 const semantic::Symbol kTemplateWildcardType{
-    "<*>", nullptr,
-    semantic::SymbolFlags::Value(semantic::SymbolFlags::kBuiltinType | semantic::SymbolFlags::kTemplateSpec)};
+    "<*>", nullptr, semantic::SymbolFlags::kBuiltinType | semantic::SymbolFlags::kTemplateSpec};
 const semantic::Symbol kTemplateOptionalType{
-    "<?>", nullptr,
-    semantic::SymbolFlags::Value(semantic::SymbolFlags::kBuiltinType | semantic::SymbolFlags::kTemplateSpec)};
-const semantic::Symbol kTemplateOmitType{
-    "<omit>", nullptr,
-    semantic::SymbolFlags::Value(semantic::SymbolFlags::kBuiltinType | semantic::SymbolFlags::kTemplateSpec)};
+    "<?>", nullptr, semantic::SymbolFlags::kBuiltinType | semantic::SymbolFlags::kTemplateSpec};
+const semantic::Symbol kTemplateOmitType{"<omit>", nullptr,
+                                         semantic::SymbolFlags::kBuiltinType | semantic::SymbolFlags::kTemplateSpec};
 }  // namespace symbols
 
 [[nodiscard]] inline TemplateRestrictionKind ParseTemplateRestriction(const ast::nodes::RestrictionSpec* spec) {
@@ -1201,9 +1193,9 @@ InstantiatedType ResolveCallableReturnType(const SourceFile* file, const ast::no
 
 namespace {
 inline bool IsTerminalDeclType(const ast::nodes::Expr* expr, const InstantiatedType& decl_type) {
-  return bool(decl_type->Flags() & (semantic::SymbolFlags::kType | semantic::SymbolFlags::kImportedModule |
-                                    semantic::SymbolFlags::kEnumMember)) ||
-         (expr->nkind != ast::NodeKind::CallExpr && bool(decl_type->Flags() & semantic::SymbolFlags::kFunction));
+  return (decl_type->Flags() & (semantic::SymbolFlags::kType | semantic::SymbolFlags::kImportedModule |
+                                semantic::SymbolFlags::kEnumMember)) ||
+         (expr->nkind != ast::NodeKind::CallExpr && (decl_type->Flags() & semantic::SymbolFlags::kFunction));
 }
 }  // namespace
 
@@ -1397,7 +1389,7 @@ void BasicTypeChecker::MatchTypes(const ast::Range& range, InstantiatedType actu
   }
 
   TemplateRestrictionKind actual_template_restriction;
-  const auto is_template_spec_providen = bool(actual->Flags() & semantic::SymbolFlags::kTemplateSpec);
+  const auto is_template_spec_providen = actual->Flags() & semantic::SymbolFlags::kTemplateSpec;
   if (is_template_spec_providen) {
     if (actual.sym == &symbols::kTemplateOmitType) {
       actual_template_restriction = TemplateRestrictionKind::kOmit;

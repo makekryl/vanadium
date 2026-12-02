@@ -97,7 +97,7 @@ template <typename Options>
       }
 
       return {ast::utils::GetCallableDeclParams(fun_sym->Declaration()->As<ast::nodes::Decl>()),
-              bool(fun_sym->Flags() & core::semantic::SymbolFlags::kBuiltin)};  // -> FormalPars
+              (fun_sym->Flags() & core::semantic::SymbolFlags::kBuiltin)};  // -> FormalPars
     }
     case ast::NodeKind::CompositeLiteral: {
       const auto* m = n->As<ast::nodes::CompositeLiteral>();

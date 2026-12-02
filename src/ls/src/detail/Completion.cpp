@@ -89,7 +89,7 @@ std::string_view Suborder(lib::Arena& arena, std::string_view s1, std::string_vi
 
 void CollectVisibleSymbols(CompletionContext& ctx, std::string_view order) {
   const auto bring_symbols = [&](const core::semantic::SymbolTable& symbols, std::string_view s_order,
-                                 core::semantic::SymbolFlags::Value blacklisted_symbols =  // todo(!!!): reorganize
+                                 core::semantic::SymbolFlags blacklisted_symbols =  // todo(!!!): reorganize
                                  core::semantic::SymbolFlags::kNone,
                                  std::optional<std::string_view> description = std::nullopt) {
     for (const auto& [name, sym] : symbols.Enumerate()) {

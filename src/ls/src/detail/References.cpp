@@ -70,7 +70,7 @@ void VisitLocalReferences(const core::SourceFile* file, const core::semantic::Sc
 void VisitTypeReferencesInFile(const core::semantic::Symbol* type_sym, const core::SourceFile* sf,
                                lib::Consumer<const ast::Node*> accept) {
   const std::string_view type_name = type_sym->GetName();
-  const bool is_anon = bool(type_sym->Flags() & core::semantic::SymbolFlags::kAnonymous);
+  const bool is_anon = type_sym->Flags() & core::semantic::SymbolFlags::kAnonymous;
 
   const auto try_consume = [&](const ast::nodes::Expr* expr) {
     switch (expr->nkind) {

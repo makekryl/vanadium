@@ -7,6 +7,7 @@
 #include <vector>
 
 #include <vanadium/ast/ASTTypes.h>
+#include <vanadium/lib/EnumFlags.h>
 
 #include "vanadium/core/Builtins.h"
 
@@ -32,8 +33,7 @@ class Scope;
 class Symbol;
 class SymbolTable;
 
-namespace SymbolFlags {  // NOLINT(readability-identifier-naming)
-enum Value : std::uint32_t {
+enum SymbolFlags : std::uint32_t {
   kNone = 0,
 
   kImportedModule = 1 << 0,
@@ -91,18 +91,18 @@ enum Value : std::uint32_t {
 
   kAnonymous = 1 << 24,
 };
-}
+ENUM_FLAGS_TRAITS(SymbolFlags);
 
 inline constexpr char kShadowStaticMemberPrefix = '$';
 [[nodiscard]] std::string_view ShadowMemberKey(std::string_view opaque_name);
 
 class Symbol {
  public:
-  Symbol(std::string_view name, const ast::Node* declaration, SymbolFlags::Value flags)
+  Symbol(std::string_view name, const ast::Node* declaration, SymbolFlags flags)
       : name_(name), declaration_(declaration), flags_(flags), containment_(nullptr) {}
-  Symbol(std::string_view name, const ast::Node* declaration, SymbolFlags::Value flags, Scope* containment)
+  Symbol(std::string_view name, const ast::Node* declaration, SymbolFlags flags, Scope* containment)
       : name_(name), declaration_(declaration), flags_(flags), containment_({.scope = containment}) {}
-  Symbol(std::string_view name, const ast::Node* declaration, SymbolFlags::Value flags, SymbolTable* containment)
+  Symbol(std::string_view name, const ast::Node* declaration, SymbolFlags flags, SymbolTable* containment)
       : name_(name), declaration_(declaration), flags_(flags), containment_({.members = containment}) {}
 
   [[nodiscard]] std::string_view GetName() const noexcept {
@@ -113,7 +113,7 @@ class Symbol {
     return declaration_;
   };
 
-  [[nodiscard]] SymbolFlags::Value Flags() const noexcept {
+  [[nodiscard]] SymbolFlags Flags() const noexcept {
     return flags_;
   }
 
@@ -128,7 +128,7 @@ class Symbol {
  private:
   std::string_view name_;
   const ast::Node* declaration_;
-  SymbolFlags::Value flags_;
+  SymbolFlags flags_;
   union {
     Scope* scope;
     SymbolTable* members;
