@@ -75,8 +75,8 @@ struct ScopeChecker {
     }
 
     for (const auto& sym : scope->symbols.Enumerate() | std::ranges::views::values) {
-      const bool is_variable = (sym.Flags() & core::semantic::SymbolFlags::kVariable) != 0;
-      const bool is_argument = (sym.Flags() & core::semantic::SymbolFlags::kArgument) != 0;
+      const bool is_variable = sym.Flags() & core::semantic::SymbolFlags::kVariable;
+      const bool is_argument = sym.Flags() & core::semantic::SymbolFlags::kArgument;
       if (!(is_variable || is_argument)) {
         continue;
       }

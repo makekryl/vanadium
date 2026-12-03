@@ -90,13 +90,15 @@ class Binder {
   explicit Binder(SourceFile& sf) : sf_(sf), inspector_(ast::NodeInspector::create<Binder, &Binder::Inspect>(this)) {}
 
   void Bind() {
-    if (sf_.ast.root->nodes.empty() || sf_.ast.root->nodes.front()->nkind != ast::NodeKind::Module) [[unlikely]] {
+    if (sf_.ast.root->nodes.empty()) [[unlikely]] {
       return;
     }
 
-    const auto* top_level_node = sf_.ast.root->nodes.front()->As<ast::nodes::Module>();
-
-    HoistNamesOf<ast::nodes::Module, &Binder::hoisted_names_>(top_level_node);
+    const auto* top_level_node = sf_.ast.root->nodes.front();
+    if (top_level_node->nkind != ast::NodeKind::Module) [[unlikely]] {
+      return;
+    }
+    HoistNamesOf<ast::nodes::Module, &Binder::hoisted_names_>(top_level_node->As<ast::nodes::Module>());
 
     Scope trash_scope(nullptr);  // to avoid scope_ != nullptr checks
     scope_ = &trash_scope;
