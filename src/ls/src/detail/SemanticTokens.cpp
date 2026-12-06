@@ -2,6 +2,7 @@
 
 #include <concepts>
 #include <memory>
+#include <optional>
 #include <utility>
 
 #include <LSProtocol.h>
@@ -35,6 +36,79 @@ struct SemanticToken {
                 lsp::SemanticTokenModifiers modifiers_ = lsp::SemanticTokenModifiers::kUnset)
       : type{type_}, modifiers{modifiers_} {}
 };
+
+std::optional<SemanticToken> HighlightSym(const ast::Node* n, const core::checker::InstantiatedType& sym) {
+  if (!sym) {
+    return std::nullopt;
+  }
+  if (sym->Flags() & core::semantic::SymbolFlags::kTemplate) {
+    return SemanticToken{
+        lsp::SemanticTokenTypes::kFunction,
+        (n->parent->nkind == ast::NodeKind::FuncDecl || n->parent->nkind == ast::NodeKind::TemplateDecl)
+            ? lsp::SemanticTokenModifiers::kDeclaration
+            : lsp::SemanticTokenModifiers::kUnset,
+    };
+  }
+  if (sym->Flags() & core::semantic::SymbolFlags::kFunction) {
+    if (n->parent->nkind == ast::NodeKind::FuncDecl) {
+      return SemanticToken{lsp::SemanticTokenTypes::kFunction, lsp::SemanticTokenModifiers::kDeclaration};
+    }
+    return lsp::SemanticTokenTypes::kFunction;
+  }
+  if (sym->Flags() & core::semantic::SymbolFlags::kVariable) {
+    const auto* decl = sym->Declaration();
+    if (decl->nkind == ast::NodeKind::Declarator) {
+      const auto* vd = decl->As<ast::nodes::Declarator>()->parent->As<ast::nodes::ValueDecl>();
+      if (vd->kind) {
+        switch (vd->kind->kind) {
+          case ast::TokenKind::CONST:
+          case ast::TokenKind::MODULEPAR:
+            return SemanticToken{lsp::SemanticTokenTypes::kVariable,
+                                 lsp::SemanticTokenModifiers::kDefinition | lsp::SemanticTokenModifiers::kReadonly};
+          default:
+            break;
+        }
+      }
+      return SemanticToken{lsp::SemanticTokenTypes::kVariable, lsp::SemanticTokenModifiers::kDeclaration};
+    }
+    return lsp::SemanticTokenTypes::kVariable;
+  }
+  if (sym->Flags() & core::semantic::SymbolFlags::kArgument) {
+    if (n->parent->nkind == ast::NodeKind::FormalPar) {
+      return SemanticToken{lsp::SemanticTokenTypes::kParameter, lsp::SemanticTokenModifiers::kDeclaration};
+    }
+    return lsp::SemanticTokenTypes::kParameter;
+  }
+  if (sym->Flags() & (core::semantic::SymbolFlags::kComponent | core::semantic::SymbolFlags::kClass)) {
+    return lsp::SemanticTokenTypes::kClass;
+  }
+  if (sym->Flags() & core::semantic::SymbolFlags::kEnum) {
+    return lsp::SemanticTokenTypes::kEnum;
+  }
+  if (sym->Flags() & core::semantic::SymbolFlags::kEnumMember) {
+    return lsp::SemanticTokenTypes::kEnumMember;
+  }
+  if (sym->Flags() & core::semantic::SymbolFlags::kStructural) {
+    return lsp::SemanticTokenTypes::kStruct;
+  }
+  if (sym->Flags() & core::semantic::SymbolFlags::kField) {
+    return SemanticToken{lsp::SemanticTokenTypes::kType, lsp::SemanticTokenModifiers::kDeclaration};
+  }
+  if (sym->Flags() & core::semantic::SymbolFlags::kSubtype) {
+    return lsp::SemanticTokenTypes::kType;
+  }
+  if (sym->Flags() & core::semantic::SymbolFlags::kPort) {
+    return lsp::SemanticTokenTypes::kClass;
+  }
+  if (sym->Flags() & core::semantic::SymbolFlags::kType) {
+    return lsp::SemanticTokenTypes::kType;
+  }
+  if (sym->Flags() & core::semantic::SymbolFlags::kImportedModule) {
+    return lsp::SemanticTokenTypes::kNamespace;
+  }
+
+  return std::nullopt;
+}
 
 std::optional<SemanticToken> HighlightIdent(const core::SourceFile* file, const core::semantic::Scope* scope,
                                             const ast::nodes::Ident* ident) {
@@ -74,77 +148,7 @@ std::optional<SemanticToken> HighlightIdent(const core::SourceFile* file, const 
   }
 
   const auto sym = core::checker::ResolveExprSymbol(file, scope, ident);
-  if (!sym) {
-    return std::nullopt;
-  }
-
-  if (sym->Flags() & core::semantic::SymbolFlags::kTemplate) {
-    return SemanticToken{
-        lsp::SemanticTokenTypes::kFunction,
-        (ident->parent->nkind == ast::NodeKind::FuncDecl || ident->parent->nkind == ast::NodeKind::TemplateDecl)
-            ? lsp::SemanticTokenModifiers::kDeclaration
-            : lsp::SemanticTokenModifiers::kUnset,
-    };
-  }
-  if (sym->Flags() & core::semantic::SymbolFlags::kFunction) {
-    if (ident->parent->nkind == ast::NodeKind::FuncDecl) {
-      return SemanticToken{lsp::SemanticTokenTypes::kFunction, lsp::SemanticTokenModifiers::kDeclaration};
-    }
-    return lsp::SemanticTokenTypes::kFunction;
-  }
-  if (sym->Flags() & core::semantic::SymbolFlags::kVariable) {
-    const auto* decl = sym->Declaration();
-    if (decl->nkind == ast::NodeKind::Declarator) {
-      const auto* vd = decl->As<ast::nodes::Declarator>()->parent->As<ast::nodes::ValueDecl>();
-      if (vd->kind) {
-        switch (vd->kind->kind) {
-          case ast::TokenKind::CONST:
-          case ast::TokenKind::MODULEPAR:
-            return SemanticToken{lsp::SemanticTokenTypes::kVariable,
-                                 lsp::SemanticTokenModifiers::kDefinition | lsp::SemanticTokenModifiers::kReadonly};
-          default:
-            break;
-        }
-      }
-      return SemanticToken{lsp::SemanticTokenTypes::kVariable, lsp::SemanticTokenModifiers::kDeclaration};
-    }
-    return lsp::SemanticTokenTypes::kVariable;
-  }
-  if (sym->Flags() & core::semantic::SymbolFlags::kArgument) {
-    if (ident->parent->nkind == ast::NodeKind::FormalPar) {
-      return SemanticToken{lsp::SemanticTokenTypes::kParameter, lsp::SemanticTokenModifiers::kDeclaration};
-    }
-    return lsp::SemanticTokenTypes::kParameter;
-  }
-  if (sym->Flags() & (core::semantic::SymbolFlags::kComponent | core::semantic::SymbolFlags::kClass)) {
-    return lsp::SemanticTokenTypes::kClass;
-  }
-  if (sym->Flags() & core::semantic::SymbolFlags::kEnum) {
-    return lsp::SemanticTokenTypes::kEnum;
-  }
-  if (sym->Flags() & core::semantic::SymbolFlags::kEnumMember) {
-    return lsp::SemanticTokenTypes::kEnumMember;
-  }
-  if (sym->Flags() & core::semantic::SymbolFlags::kStructural) {
-    return lsp::SemanticTokenTypes::kStruct;
-  }
-  if (sym->Flags() & core::semantic::SymbolFlags::kField) {
-    return SemanticToken{lsp::SemanticTokenTypes::kType, lsp::SemanticTokenModifiers::kDeclaration};
-  }
-  if (sym->Flags() & core::semantic::SymbolFlags::kSubtype) {
-    return lsp::SemanticTokenTypes::kType;
-  }
-  if (sym->Flags() & core::semantic::SymbolFlags::kPort) {
-    return lsp::SemanticTokenTypes::kClass;
-  }
-  if (sym->Flags() & core::semantic::SymbolFlags::kType) {
-    return lsp::SemanticTokenTypes::kType;
-  }
-  if (sym->Flags() & core::semantic::SymbolFlags::kImportedModule) {
-    return lsp::SemanticTokenTypes::kNamespace;
-  }
-
-  return std::nullopt;
+  return HighlightSym(ident, sym);
 }
 
 class SemanticTokensBuilder {
@@ -198,6 +202,33 @@ SemanticTokensVec CollectSemanticTokens(const core::SourceFile& file,
         if (const auto semtok = HighlightIdent(&file, inspector.CurrentScope(), n->As<ast::nodes::Ident>())) {
           builder.Append(n->nrange, *semtok);
         }
+        return false;
+      }
+      case ast::NodeKind::SelectorExpr: {
+        const auto* const m = n->As<ast::nodes::SelectorExpr>();
+
+        const ast::Node* head = m;
+        while (const auto* se = head->Maybe<ast::nodes::SelectorExpr>()) {
+          head = se->x;
+        }
+        ast::Inspect(head, self);
+
+        for (const ast::Node* cur = head; cur != m; cur = cur->parent) {
+          const auto* se = cur->parent->As<ast::nodes::SelectorExpr>();
+          if (const auto* ident = se->sel->Maybe<ast::nodes::Ident>()) {
+            if (const auto* call = se->parent->Maybe<ast::nodes::CallExpr>(); call && se == call->fun) {
+              if (const auto semtok =
+                      HighlightSym(ident, core::checker::ResolveExprSymbol(&file, inspector.CurrentScope(), se))) {
+                builder.Append(ident->nrange, *semtok);
+                continue;
+              }
+            }
+            builder.Append(ident->nrange, lsp::SemanticTokenTypes::kProperty);
+          } else {
+            ast::Inspect(se->sel, self);
+          }
+        }
+
         return false;
       }
       case ast::NodeKind::StructTypeDecl: {
