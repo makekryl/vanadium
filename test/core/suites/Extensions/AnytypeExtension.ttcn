@@ -9,10 +9,8 @@ function f() {
   var integer x := ant.RecA.a
                  + ant.RecB.b
                  + ant.RecC.c
-                 + ant.RecA    // EXPECT_ERROR
-                           .c  // EXPECT_ERROR
-                 + ant.RecR    // EXPECT_ERROR
-                           .r  // EXPECT_ERROR
+                 + ant.RecA.c  // EXPECT_ERROR
+                 + ant.RecR.r  // EXPECT_ERROR
                  ;
 
   var anytype dummy := { };  // EXPECT_ERROR

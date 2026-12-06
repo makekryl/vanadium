@@ -8,7 +8,7 @@ function f() {
 
   var integer validIndex := values[0];
   var integer wrongIndexType := values["0"];  // EXPECT_ERROR
-  var integer nonListIndex := scalar[0];  // EXPECT_ERROR  // EXPECT_ERROR
+  var integer nonListIndex := scalar[0];  // EXPECT_ERROR
 }
 
 }

@@ -1,17 +1,7 @@
 ./BinaryExprInferrence.ttcn:
   10:5: cannot determine the type of the left operand of the binary expression
-        { 1, 2, 3 }  // EXPECT_ERROR // EXPECT_ERROR
-        ~~~~~~~~~~~                                 
-  10:5: expected value of type 'record of integer', got '<error-type>'
-        { 1, 2, 3 }  // EXPECT_ERROR // EXPECT_ERROR
-        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-        &
-        ~
+        { 1, 2, 3 }  // EXPECT_ERROR
+        ~~~~~~~~~~~                 
   15:5: cannot determine the type of the left operand of the binary expression
-        { 1, 2, 3 }  // EXPECT_ERROR // EXPECT_ERROR
-        ~~~~~~~~~~~                                 
-  15:5: expected value of type 'record of integer', got '<error-type>'
-        { 1, 2, 3 }  // EXPECT_ERROR // EXPECT_ERROR
-        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-        &
-        ~
+        { 1, 2, 3 }  // EXPECT_ERROR
+        ~~~~~~~~~~~                 

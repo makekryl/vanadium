@@ -3,8 +3,8 @@
       j := 0;  // EXPECT_ERROR
       ~                       
   35:5: unresolved symbol 'j'
-        j < 5;  // EXPECT_ERROR  // EXPECT_ERROR
-        ~                                       
+        j < 5;  // EXPECT_ERROR
+        ~                      
   36:5: unresolved symbol 'k'
         k := i + 1  // EXPECT_ERROR
         ~                          
@@ -21,8 +21,5 @@
         1;  // EXPECT_ERROR
         ~                  
   35:5: cannot determine the type of the left operand of the binary expression
-        j < 5;  // EXPECT_ERROR  // EXPECT_ERROR
-        ~                                       
-  35:5: expected value of type 'boolean', got '<error-type>'
-        j < 5;  // EXPECT_ERROR  // EXPECT_ERROR
-        ~~~~~                                   
+        j < 5;  // EXPECT_ERROR
+        ~                      

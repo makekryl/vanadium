@@ -25,8 +25,6 @@ namespace vanadium::core {
 namespace checker {
 
 namespace symbols {
-const semantic::Symbol kTypeError{"<error-type>", nullptr, semantic::SymbolFlags::kBuiltinType};
-
 const semantic::Symbol kVoidType{"<void>", nullptr, semantic::SymbolFlags::kBuiltinType};
 
 const semantic::Symbol kNotUsed{"<->", nullptr, semantic::SymbolFlags(semantic::SymbolFlags::kBuiltinType)};
@@ -191,7 +189,7 @@ class SelectorExprResolver {
       }
     }
 
-    if (!x_sym || x_sym == &symbols::kTypeError) {
+    if (!x_sym) {
       return nullptr;
     }
 
@@ -347,11 +345,6 @@ class IndexExprResolver {
         //       return tgt_err_node;
         //     }(),
         //     &symbols::kTypeError);
-        return nullptr;
-      }
-
-      if (x_sym == &symbols::kTypeError) {
-        options_.check_index(ie->index);
         return nullptr;
       }
 
@@ -1070,7 +1063,7 @@ InstantiatedType ResolveExprSymbol(const SourceFile* file, const semantic::Scope
     case ast::NodeKind::ParenExpr: {
       const auto* m = expr->As<ast::nodes::ParenExpr>();
       if (m->list.empty()) {
-        return {.sym = &symbols::kTypeError};
+        return InstantiatedType::None();
       }
       auto primary_isym = ResolveExprSymbol(file, scope, m->list.front());
       if (m->list.size() > 1) {
@@ -1291,7 +1284,7 @@ class BasicTypeChecker {
   }
 
   void EnsureIsAType(const semantic::Symbol* sym, const ast::Node* n) {
-    if (sym && sym != &symbols::kTypeError && !(sym->Flags() & semantic::SymbolFlags::kType)) {
+    if (sym && !(sym->Flags() & semantic::SymbolFlags::kType)) {
       EmitError({
           .range = n->nrange,
           .message = std::format("'{}' is not a type", sf_.Text(n)),
@@ -1350,7 +1343,7 @@ class BasicTypeChecker {
 };
 
 void BasicTypeChecker::MatchTypes(const ast::Range& range, InstantiatedType actual, const InstantiatedType& expected) {
-  if (!expected || expected.sym == &symbols::kTypeError || expected.sym == &symbols::kUncheckedType) {
+  if (!expected || expected.sym == &symbols::kUncheckedType) {
     return;
   }
 
@@ -1668,7 +1661,7 @@ InstantiatedType BasicTypeChecker::CheckType(const ast::Node* n, InstantiatedTyp
 
       const auto* m = n->As<ast::nodes::CallExpr>();
       const auto* callee_sym = CheckType(m->fun).sym;
-      if (!callee_sym || callee_sym == &symbols::kTypeError) {
+      if (!callee_sym) {
         // error is raised by the semantic analyzer or SelectorExpr resolver in such case
         Visit(m->args);
         break;
@@ -1748,7 +1741,7 @@ InstantiatedType BasicTypeChecker::CheckType(const ast::Node* n, InstantiatedTyp
     case ast::NodeKind::ParenExpr: {
       const auto* m = n->As<ast::nodes::ParenExpr>();
       if (m->list.empty()) {
-        return {.sym = &symbols::kTypeError};
+        return InstantiatedType::None();
       }
 
       resulting_type = CheckType(m->list.front(), desired_type);
@@ -1845,7 +1838,6 @@ InstantiatedType BasicTypeChecker::CheckType(const ast::Node* n, InstantiatedTyp
         }
       }
       if (!x_type) {
-        resulting_type = &symbols::kTypeError;
         EmitError({
             .range = m->x->nrange,
             .message = "cannot determine the type of the left operand of the binary expression",
@@ -2018,10 +2010,11 @@ InstantiatedType BasicTypeChecker::CheckType(const ast::Node* n, InstantiatedTyp
       }
 
       if (!(desired_type->Flags() & (semantic::SymbolFlags::kStructural | semantic::SymbolFlags::kList))) {
-        //
-        resulting_type = &symbols::kTypeError;
+        EmitError({
+            .range = m->nrange,
+            .message = "cannot determine expression type",
+        });
         Introspect(m);
-        //
         break;
       }
 
@@ -2155,7 +2148,6 @@ InstantiatedType BasicTypeChecker::CheckType(const ast::Node* n, InstantiatedTyp
       const auto resolution = resolver.Resolve(&sf_, Scope(), se);
       const auto* property_sym = resolution.sym;
       if (!property_sym) {
-        resulting_type = &symbols::kTypeError;
         break;
       }
 
@@ -2169,9 +2161,6 @@ InstantiatedType BasicTypeChecker::CheckType(const ast::Node* n, InstantiatedTyp
 
       //
       resulting_type = ResolveDeclarationType(property_file, property_sym->Declaration()->As<ast::nodes::Decl>());
-      if (!resulting_type) {
-        resulting_type = &symbols::kTypeError;
-      }
       resulting_type.restriction |= resolution.restriction;
       resulting_type.is_instance = resolution.is_instance;
       //
@@ -2209,9 +2198,6 @@ InstantiatedType BasicTypeChecker::CheckType(const ast::Node* n, InstantiatedTyp
 
       //
       resulting_type = resolver.Resolve(&sf_, Scope(), ie);
-      if (!resulting_type) {
-        resulting_type = &symbols::kTypeError;
-      }
       //
       break;
     }
@@ -2305,7 +2291,7 @@ InstantiatedType BasicTypeChecker::CheckType(const ast::Node* n, InstantiatedTyp
       const auto* es = m->body->As<ast::nodes::ExprStmt>();
       if (es->expr->nkind == ast::NodeKind::Ident || es->expr->nkind == ast::NodeKind::SelectorExpr) {
         const auto* callee_sym = CheckType(es->expr).sym;
-        if (!callee_sym || callee_sym == &symbols::kTypeError) {
+        if (!callee_sym) {
           break;
         }
         if (!(callee_sym->Flags() & semantic::SymbolFlags::kFunction)) {

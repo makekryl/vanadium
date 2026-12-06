@@ -3,8 +3,5 @@
       var integer wrongIndexType := values["0"];  // EXPECT_ERROR
                                            ~~~                   
   11:31: type 'integer' is not subscriptable
-      var integer nonListIndex := scalar[0];  // EXPECT_ERROR  // EXPECT_ERROR
-                                  ~~~~~~                                      
-  11:31: expected value of type 'integer', got '<error-type>'
-      var integer nonListIndex := scalar[0];  // EXPECT_ERROR  // EXPECT_ERROR
-                                  ~~~~~~~~~                                   
+      var integer nonListIndex := scalar[0];  // EXPECT_ERROR
+                                  ~~~~~~                     
