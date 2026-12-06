@@ -688,6 +688,13 @@ InstantiatedType DeduceCompositeLiteralType(const SourceFile* file, const semant
       }
       return restype;
     }
+    case ast::NodeKind::BinaryExpr: {
+      const auto* be = n->parent->As<ast::nodes::BinaryExpr>();
+      if (be->op.kind != ast::TokenKind::COLON || n != be->y) {
+        return InstantiatedType::None();
+      }
+      return ResolveExprSymbol(file, scope, be->x);
+    }
     default:
       return InstantiatedType::None();
   }
@@ -890,6 +897,7 @@ const semantic::Symbol* TryResolveExprSymbolViaHierarchy(const SourceFile* file,
     }
     case ast::NodeKind::BinaryExpr: {
       const auto* m = expr->parent->As<ast::nodes::BinaryExpr>();
+      // only the right operand type can be deduced!
       if (m->op.kind != ast::TokenKind::COLON || expr != m->y) {
         return nullptr;
       }
@@ -1043,7 +1051,6 @@ InstantiatedType ResolveExprSymbol(const SourceFile* file, const semantic::Scope
         case ast::TokenKind::NE:
           return {.sym = &builtins::kBoolean, .is_instance = true};
         default:
-          // TODO: they are some special cases IIRC (colon operator at least), recheck
           return ResolveExprSymbol(file, scope, m->x);
       }
     }
@@ -1242,21 +1249,15 @@ InstantiatedType ResolveExprType(const SourceFile* file, const semantic::Scope* 
 
 class BasicTypeChecker {
  public:
-  explicit BasicTypeChecker(SourceFile& sf)
-      : sf_(sf), inspector_(ast::NodeInspector::create<BasicTypeChecker, &BasicTypeChecker::Inspect>(this)) {}
+  explicit BasicTypeChecker(SourceFile& sf) : sf_(sf) {}
 
   void Check() {
     if (!sf_.module) [[unlikely]] {
       return;
     }
-    semantic::InspectScope(
-        sf_.module->scope,
-        [&](const semantic::Scope* scope_under_inspection) {
-          scope_ = scope_under_inspection;
-        },
-        [&](const ast::Node* n) {
-          return Inspect(n);
-        });
+    scope_inspector_.InspectScope(sf_.module->scope, [&](const ast::Node* n) {
+      return Inspect(n);
+    });
   }
 
  private:
@@ -1270,36 +1271,23 @@ class BasicTypeChecker {
   bool Inspect(const ast::Node*);
 
   void Introspect(const ast::Node* n) {
-    n->Accept(inspector_);
+    n->Accept([&](const ast::Node* child) {
+      return Inspect(child);
+    });
   }
   void Visit(const ast::Node* n) {
-    if (Inspect(n)) {
-      Introspect(n);
-    }
+    ast::Inspect(n, [&](const ast::Node* child) {
+      return Inspect(child);
+    });
   }
   void ScopedVisit(const ast::nodes::BlockStmt* target) {
-    // TODO: embed into existing ScopedVisitor somehow
+    scope_inspector_.ScopedVisit(target, [&](const ast::Node* child) {
+      return Inspect(child);
+    });
+  }
 
-    const semantic::Scope* block_scope{nullptr};
-    for (const auto* child_scope : scope_->GetChildren()) {
-      if (child_scope->Container()->Contains(target)) {
-        block_scope = child_scope;
-      }
-    }
-
-    if (!block_scope) [[unlikely]] {
-      return;
-    }
-
-    semantic::InspectScope(
-        block_scope,
-        [&](const semantic::Scope* scope_under_inspection) {
-          scope_ = scope_under_inspection;
-        },
-        [&](const ast::Node* n) {
-          return Inspect(n);
-        },
-        scope_);
+  [[nodiscard]] const semantic::Scope* Scope() const {
+    return scope_inspector_.CurrentScope();
   }
 
   void EnsureIsAType(const semantic::Symbol* sym, const ast::Node* n) {
@@ -1357,10 +1345,8 @@ class BasicTypeChecker {
     } template_decl_argcheck_policy = TemplateDeclArgcheckPolicy::kNotInTemplateDecl;
   } state_{};
 
-  const semantic::Scope* scope_;
-
+  semantic::ScopeInspector scope_inspector_;
   SourceFile& sf_;
-  const ast::NodeInspector inspector_;
 };
 
 void BasicTypeChecker::MatchTypes(const ast::Range& range, InstantiatedType actual, const InstantiatedType& expected) {
@@ -1485,7 +1471,7 @@ void BasicTypeChecker::CheckArguments(ast::NodeSpan<ast::nodes::Expr> args, cons
       } else if constexpr (std::is_same_v<TParamDescriptorNode, ast::nodes::FormalPar>) {
         auto restype = ResolveDeclarationType(params_file, param);
         if (restype.sym == &symbols::kInferType) {
-          restype.sym = ResolveExprType(&sf_, scope_, args.back()).sym;
+          restype.sym = ResolveExprType(&sf_, Scope(), args.back()).sym;
         }
         return restype;
       } else {
@@ -1725,7 +1711,7 @@ InstantiatedType BasicTypeChecker::CheckType(const ast::Node* n, InstantiatedTyp
         } else {
           if (resulting_type.sym == &symbols::kInferType) {
             // do not call CheckType for it to avoid double error emitting
-            resulting_type.sym = ResolveExprType(&sf_, scope_, m->args->list.back()).sym;
+            resulting_type.sym = ResolveExprType(&sf_, Scope(), m->args->list.back()).sym;
           } else if (resulting_type.sym == &symbols::kInferElementType) {
             if (!desired_type) {
               EmitError(TypeError{
@@ -1846,7 +1832,7 @@ InstantiatedType BasicTypeChecker::CheckType(const ast::Node* n, InstantiatedTyp
         break;
       }
 
-      if (x_type) [[likely]] {
+      if (x_type) {
         if (x_type->Flags() & semantic::SymbolFlags::kTemplate) {
           const auto* tdecl = x_type->Declaration()->As<ast::nodes::TemplateDecl>();
           x_type.sym = ResolveCallableReturnType(ast::utils::SourceFileOf(tdecl), tdecl).sym;
@@ -1857,6 +1843,15 @@ InstantiatedType BasicTypeChecker::CheckType(const ast::Node* n, InstantiatedTyp
           //       2) resolve alias only if really needed, it's done by MatchTypes otherwise
           x_type.sym = ResolveTerminalType(x_type.sym);
         }
+      }
+      if (!x_type) {
+        resulting_type = &symbols::kTypeError;
+        EmitError({
+            .range = m->x->nrange,
+            .message = "cannot determine the type of the left operand of the binary expression",
+        });
+        CheckType(m->y);
+        break;
       }
 
       const auto y_type = CheckType(m->y, x_type);
@@ -2157,7 +2152,7 @@ InstantiatedType BasicTypeChecker::CheckType(const ast::Node* n, InstantiatedTyp
               },
       }};
 
-      const auto resolution = resolver.Resolve(&sf_, scope_, se);
+      const auto resolution = resolver.Resolve(&sf_, Scope(), se);
       const auto* property_sym = resolution.sym;
       if (!property_sym) {
         resulting_type = &symbols::kTypeError;
@@ -2213,7 +2208,7 @@ InstantiatedType BasicTypeChecker::CheckType(const ast::Node* n, InstantiatedTyp
       }};
 
       //
-      resulting_type = resolver.Resolve(&sf_, scope_, ie);
+      resulting_type = resolver.Resolve(&sf_, Scope(), ie);
       if (!resulting_type) {
         resulting_type = &symbols::kTypeError;
       }
@@ -2237,11 +2232,11 @@ InstantiatedType BasicTypeChecker::CheckType(const ast::Node* n, InstantiatedTyp
       const auto* m = n->As<ast::nodes::Ident>();
 
       if (desired_type && (desired_type->Flags() & semantic::SymbolFlags::kEnum)) {
-        resulting_type = ResolveExprSymbol(&sf_, scope_, m);
+        resulting_type = ResolveExprSymbol(&sf_, Scope(), m);
 
         if (resulting_type &&
             (resulting_type->Flags() & (semantic::SymbolFlags::kVariable | semantic::SymbolFlags::kArgument))) {
-          const auto type_sym = ResolveExprType(&sf_, scope_, m);
+          const auto type_sym = ResolveExprType(&sf_, Scope(), m);
           if (type_sym && (type_sym->Flags() & semantic::SymbolFlags::kEnum)) {
             resulting_type = type_sym;
           }
@@ -2259,7 +2254,7 @@ InstantiatedType BasicTypeChecker::CheckType(const ast::Node* n, InstantiatedTyp
 
       resulting_type = [&] {
         // excerpt from ResolveExprType
-        const auto decl_sym = ResolveExprSymbol(&sf_, scope_, m);
+        const auto decl_sym = ResolveExprSymbol(&sf_, Scope(), m);
         if (!decl_sym) {
           return InstantiatedType::None();
         }
@@ -2299,7 +2294,6 @@ InstantiatedType BasicTypeChecker::CheckType(const ast::Node* n, InstantiatedTyp
       //
 
       if (m->body->nkind != ast::NodeKind::ExprStmt) {
-        assert(m->body->nkind == ast::NodeKind::BlockStmt);
         ScopedVisit(m->body->As<ast::nodes::BlockStmt>());
         break;
       }
@@ -2430,7 +2424,7 @@ bool BasicTypeChecker::Inspect(const ast::Node* n) {
       }
 
       if (f->value_constraint && f->type->nkind == ast::NodeKind::RefSpec) {  // TODO
-        const auto* sym = scope_->Resolve(sf_.Text(*f->type->As<ast::nodes::RefSpec>()->x));
+        const auto* sym = Scope()->Resolve(sf_.Text(*f->type->As<ast::nodes::RefSpec>()->x));
         for (const auto* item : f->value_constraint->list) {
           CheckType(item, {.sym = sym});
         }
@@ -2587,8 +2581,7 @@ bool BasicTypeChecker::Inspect(const ast::Node* n) {
         Visit(m->post);
       }
       if (m->body) [[likely]] {
-        // not a ScopedVisit because ForStmt itself is the scope container
-        Visit(m->body);
+        ScopedVisit(m->body);
       }
 
       return false;

@@ -1,16 +1,28 @@
 ./ControlFlowConditions.ttcn:
-  21:3: unresolved symbol 'j'
+  29:3: unresolved symbol 'j'
       j := 0;  // EXPECT_ERROR
       ~                       
+  35:5: unresolved symbol 'j'
+        j < 5;  // EXPECT_ERROR  // EXPECT_ERROR
+        ~                                       
+  36:5: unresolved symbol 'k'
+        k := i + 1  // EXPECT_ERROR
+        ~                          
   6:7: expected value of type 'boolean', got 'integer'
       if (1) { }  // EXPECT_ERROR
           ~                      
-  11:10: expected value of type 'boolean', got 'integer'
-      while (1) { }  // EXPECT_ERROR
-             ~                      
-  16:17: expected value of type 'boolean', got 'integer'
-      do { } while (1);  // EXPECT_ERROR
-                    ~                   
-  19:28: expected value of type 'boolean', got 'integer'
-      for (var integer k := 0; 1; k := k + 1) { }  // EXPECT_ERROR
-                               ~                                  
+  12:5: expected value of type 'boolean', got 'integer'
+        1  // EXPECT_ERROR
+        ~                 
+  19:5: expected value of type 'boolean', got 'integer'
+        1  // EXPECT_ERROR
+        ~                 
+  25:5: expected value of type 'boolean', got 'integer'
+        1;  // EXPECT_ERROR
+        ~                  
+  35:5: cannot determine the type of the left operand of the binary expression
+        j < 5;  // EXPECT_ERROR  // EXPECT_ERROR
+        ~                                       
+  35:5: expected value of type 'boolean', got '<error-type>'
+        j < 5;  // EXPECT_ERROR  // EXPECT_ERROR
+        ~~~~~                                   

@@ -1,0 +1,21 @@
+module BinaryExprInferrence {
+
+type record of integer RoI;
+
+function f() {
+  var RoI roi := { 4, 5, 6 };
+  var RoI croi := roi & { 7, 8, 9 };
+
+  var RoI badCroi1 :=
+    { 1, 2, 3 }  // EXPECT_ERROR // EXPECT_ERROR
+    &
+    roi
+  ;
+  var RoI badCroi2 :=
+    { 1, 2, 3 }  // EXPECT_ERROR // EXPECT_ERROR
+    &
+    { 4, 5, 6 }
+  ;
+}
+
+}

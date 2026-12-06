@@ -220,12 +220,9 @@ std::vector<lsp::InlayHint> CollectInlayHints(const lsp::InlayHintParams& params
 
   std::vector<lsp::InlayHint> result;
 
-  const core::semantic::Scope* scope{nullptr};
-  core::semantic::InspectScope(
+  core::semantic::ScopeInspector inspector;
+  inspector.InspectScope(  //
       file.module->scope,
-      [&](const core::semantic::Scope* scope_under_inspection) {
-        scope = scope_under_inspection;
-      },
       [&](this auto&& self, const ast::Node* n,
           std::optional<core::checker::InstantiatedType> parent_cl_type = std::nullopt) -> bool {
         if (!n->nrange.Overlaps(requested_range)) {
@@ -234,7 +231,7 @@ std::vector<lsp::InlayHint> CollectInlayHints(const lsp::InlayHintParams& params
         switch (n->nkind) {
           case ast::NodeKind::CompositeLiteral: {
             const auto* m = n->As<ast::nodes::CompositeLiteral>();
-            const auto sym = LocateCompositeLiteralTarget(file, scope, m, parent_cl_type);
+            const auto sym = LocateCompositeLiteralTarget(file, inspector.CurrentScope(), m, parent_cl_type);
             ComputeInlayHints(file, n, sym, arena, result);
             for (const auto* expr : m->list) {
               const auto* item = expr;
@@ -252,7 +249,7 @@ std::vector<lsp::InlayHint> CollectInlayHints(const lsp::InlayHintParams& params
             return false;
           }
           default: {
-            const auto sym = LocateInlayHintTarget(file, scope, n);
+            const auto sym = LocateInlayHintTarget(file, inspector.CurrentScope(), n);
             ComputeInlayHints(file, n, sym, arena, result);
             return true;
           }

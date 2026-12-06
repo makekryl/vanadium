@@ -188,46 +188,41 @@ SemanticTokensVec CollectSemanticTokens(const core::SourceFile& file,
 
   SemanticTokensBuilder builder{file.ast};
 
-  const core::semantic::Scope* scope{nullptr};
-  core::semantic::InspectScope(
-      file.module->scope,
-      [&](const core::semantic::Scope* scope_under_inspection) {
-        scope = scope_under_inspection;
-      },
-      [&](this auto&& self, const ast::Node* n) -> bool {
-        if (!interesting(n->nrange)) {
-          return false;
+  core::semantic::ScopeInspector inspector;
+  inspector.InspectScope(file.module->scope, [&](this auto&& self, const ast::Node* n) -> bool {
+    if (!interesting(n->nrange)) {
+      return false;
+    }
+    switch (n->nkind) {
+      case ast::NodeKind::Ident: {
+        if (const auto semtok = HighlightIdent(&file, inspector.CurrentScope(), n->As<ast::nodes::Ident>())) {
+          builder.Append(n->nrange, *semtok);
         }
-        switch (n->nkind) {
-          case ast::NodeKind::Ident: {
-            if (const auto semtok = HighlightIdent(&file, scope, n->As<ast::nodes::Ident>())) {
-              builder.Append(n->nrange, *semtok);
-            }
-            return false;
-          }
-          case ast::NodeKind::StructTypeDecl: {
-            // 'fields' is out of order in StructTypeDecl
-            // because '# keep this order for branchless GetStructFields'
-            // thas was the reason of extreme flickering before: if the range
-            // included StTypeDecl name, then everything breaked
-            // TODO: do benchmarking, maybe branchlessness is practically useless
-            const auto* m = n->As<ast::nodes::StructTypeDecl>();
-            if (m->name.has_value()) {
-              self(std::addressof(*m->name));
-            }
-            if (m->pars != nullptr) {
-              ast::Inspect(m->pars, self);
-            }
-            for (const auto* mf : m->fields) {
-              ast::Inspect(mf, self);
-            }
-            return false;
-          }
-          default: {
-            return true;
-          }
+        return false;
+      }
+      case ast::NodeKind::StructTypeDecl: {
+        // 'fields' is out of order in StructTypeDecl
+        // because '# keep this order for branchless GetStructFields'
+        // thas was the reason of extreme flickering before: if the range
+        // included StTypeDecl name, then everything breaked
+        // TODO: do benchmarking, maybe branchlessness is practically useless
+        const auto* m = n->As<ast::nodes::StructTypeDecl>();
+        if (m->name.has_value()) {
+          self(std::addressof(*m->name));
         }
-      });
+        if (m->pars != nullptr) {
+          ast::Inspect(m->pars, self);
+        }
+        for (const auto* mf : m->fields) {
+          ast::Inspect(mf, self);
+        }
+        return false;
+      }
+      default: {
+        return true;
+      }
+    }
+  });
 
   return std::move(builder).Build();
 }

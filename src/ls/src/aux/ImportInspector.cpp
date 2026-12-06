@@ -20,31 +20,27 @@ std::unordered_set<const core::semantic::Symbol*> FindImportContributions(const 
 
   std::unordered_set<const core::semantic::Symbol*> contributions;
 
-  const core::semantic::Scope* scope{nullptr};
-  core::semantic::InspectScope(
-      target->sf->module->scope,
-      [&](const core::semantic::Scope* scope_under_inspection) {
-        scope = scope_under_inspection;
-      },
-      [&](const ast::Node* n) -> bool {
-        switch (n->nkind) {
-          case ast::NodeKind::Ident: {
-            const auto& isym = core::checker::ResolveExprSymbol(target->sf, scope, n->As<ast::nodes::Ident>());
-            if (!isym) {
-              break;
-            }
-            const auto* decl = isym->Declaration();
-            if (decl && import->sf == ast::utils::SourceFileOf(decl)) {
-              contributions.emplace(isym.sym);
-            }
-            break;
-          }
-          // TODO: case for CompositeLiteral with optimization
-          default:
-            break;
+  core::semantic::ScopeInspector inspector;
+  inspector.InspectScope(target->sf->module->scope, [&](const ast::Node* n) -> bool {
+    switch (n->nkind) {
+      case ast::NodeKind::Ident: {
+        const auto& isym =
+            core::checker::ResolveExprSymbol(target->sf, inspector.CurrentScope(), n->As<ast::nodes::Ident>());
+        if (!isym) {
+          break;
         }
-        return true;
-      });
+        const auto* decl = isym->Declaration();
+        if (decl && import->sf == ast::utils::SourceFileOf(decl)) {
+          contributions.emplace(isym.sym);
+        }
+        break;
+      }
+      // TODO: case for CompositeLiteral with optimization
+      default:
+        break;
+    }
+    return true;
+  });
 
   return contributions;
 }
