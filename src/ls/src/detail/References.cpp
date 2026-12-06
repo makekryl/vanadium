@@ -11,6 +11,7 @@
 #include <vanadium/core/Semantic.h>
 #include <vanadium/core/TypeChecker.h>
 #include <vanadium/core/utils/SemanticUtils.h>
+#include <vanadium/lib/concurrency/Algorithm.h>
 
 #include "vanadium/ls/LanguageServerLogger.h"
 #include "vanadium/ls/detail/Definition.h"
@@ -191,6 +192,7 @@ void VisitFunctionReferencesInFile(const core::semantic::Symbol* func_sym, const
   });
 }
 
+template <typename TResultItem>
 void PerformProjectWideSearch(const core::semantic::Symbol* sym, const auto& search, const auto& make_consumer) {
   if (!sym->Declaration()) {
     return;
@@ -219,9 +221,21 @@ void PerformProjectWideSearch(const core::semantic::Symbol* sym, const auto& sea
       program->Commit([](auto&) {});
     }
   }
-  for (const auto* mod : sf->module->dependents) {
-    search(sym, mod->sf, make_consumer(mod->sf));
+
+  const auto results = lib::concurrency::ParallelMap(sf->module->dependents, [&](const core::ModuleDescriptor* mod) {
+    std::vector<TResultItem> local_results;
+    search(sym, mod->sf, [&](const auto& rn) {
+      local_results.emplace_back(rn);
+    });
+    return std::make_pair(mod->sf, local_results);
+  });
+  for (const auto& [sf, file_results] : results) {
+    const auto& consumer = make_consumer(sf);
+    for (const auto* rn : file_results) {
+      consumer(rn);
+    }
   }
+
   for (auto* asf : analyzed_files) {
     asf->skip_analysis = true;
   }
@@ -230,11 +244,12 @@ void PerformProjectWideSearch(const core::semantic::Symbol* sym, const auto& sea
 
 void VisitReferences(const core::SourceFile* file, SymbolSearchResult symres, ReferencesVisitParams params,
                      lib::Consumer<const core::SourceFile*, const ast::Node*> accept) {
-  const auto wide_search = [&](const core::semantic::Symbol* sym, const auto& search, const auto& make_consumer) {
+  const auto wide_search = [&]<typename TResultItem = const ast::Node*>(const core::semantic::Symbol* sym,
+                                                                        const auto& search, const auto& make_consumer) {
     if (!params.global_search) {
       search(sym, file, make_consumer(file));
     } else {
-      PerformProjectWideSearch(sym, search, make_consumer);
+      PerformProjectWideSearch<TResultItem>(sym, search, make_consumer);
     }
   };
 
@@ -297,11 +312,12 @@ void VisitReferences(const core::SourceFile* file, SymbolSearchResult symres, Re
         return;
       }
       // todo: dive into classes (their methods can have "runs on")
-      wide_search(comp_sym, VisitComponentAugmentedScopesInFile, [&](const auto* sf) {
-        return [&, sf](const core::semantic::Scope* augmented_scope) {
-          VisitLocalReferences(sf, augmented_scope, name, accept_from_file(sf));
-        };
-      });
+      wide_search.operator()<const core::semantic::Scope*>(
+          comp_sym, VisitComponentAugmentedScopesInFile, [&](const auto* sf) {
+            return [&, sf](const core::semantic::Scope* augmented_scope) {
+              VisitLocalReferences(sf, augmented_scope, name, accept_from_file(sf));
+            };
+          });
       return;
     }
 
