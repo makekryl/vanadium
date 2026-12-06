@@ -240,11 +240,8 @@ SemanticTokensVec CollectSemanticTokens(const core::SourceFile& file) {
 }
 
 SemanticTokensVec CollectSemanticTokens(const core::SourceFile& file, const ast::Range& requested_range) {
-  const auto overlaps = [](const ast::Range& a, const ast::Range& b) {
-    return std::max(a.begin, b.begin) <= std::min(a.end, b.end);
-  };
   return CollectSemanticTokens(file, [&](ast::Range range) {
-    return overlaps(requested_range, range);
+    return range.Overlaps(requested_range);
   });
 }
 

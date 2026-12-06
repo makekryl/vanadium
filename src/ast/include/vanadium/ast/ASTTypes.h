@@ -25,6 +25,10 @@ struct Range {
     return begin <= pos && pos <= end;
   }
 
+  [[nodiscard]] bool Overlaps(const ast::Range& other) const noexcept {
+    return std::max(begin, other.begin) <= std::min(end, other.end);
+  };
+
   [[nodiscard]] pos_t Length() const noexcept {
     return end - begin;
   }

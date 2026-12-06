@@ -3,16 +3,20 @@
 #include <LSProtocol.h>
 
 #include <vanadium/core/Program.h>
+#include <vanadium/lib/Arena.h>
 
-#include "vanadium/ls/LanguageServerSession.h"
+namespace vanadium::tooling {
+class Solution;
+}
 
 namespace vanadium::ls {
 namespace detail {
 
 [[nodiscard]] std::vector<lsp::InlayHint> CollectInlayHints(const lsp::InlayHintParams&, const core::SourceFile&,
-                                                            LsSessionRef);
+                                                            lib::Arena&);
 
-[[nodiscard]] std::optional<lsp::InlayHint> ResolveInlayHint(const lsp::InlayHint& original_hint, LsSessionRef);
+[[nodiscard]] std::optional<lsp::InlayHint> ResolveInlayHint(const lsp::InlayHint&, const tooling::Solution&,
+                                                             lib::Arena&);
 
 }  // namespace detail
 }  // namespace vanadium::ls

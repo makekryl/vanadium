@@ -13,7 +13,11 @@ namespace vanadium::ls {
 
 rpc::ExpectedResult<lsp::InlayHintResult> methods::textDocument::inlayHint::invoke(LsContext& ctx,
                                                                                    const lsp::InlayHintParams& params) {
-  return ctx.WithFile(params, detail::CollectInlayHints)
+  return ctx
+      .WithFile(params,
+                [&](const lsp::InlayHintParams&, const core::SourceFile& file, LsSessionRef) {
+                  return detail::CollectInlayHints(params, file, ctx.TemporaryArena());
+                })
       .transform([](auto v) -> lsp::InlayHintResult {
         return v;
       })

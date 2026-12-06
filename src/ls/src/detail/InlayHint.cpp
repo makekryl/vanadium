@@ -5,7 +5,7 @@
 #include "vanadium/ls/detail/InlayHint.h"
 
 #include <algorithm>
-#include <stack>
+#include <optional>
 #include <string_view>
 #include <type_traits>
 #include <utility>
@@ -23,16 +23,16 @@
 #include <vanadium/core/TypeChecker.h>
 #include <vanadium/core/utils/ScopedNodeVisitor.h>
 #include <vanadium/core/utils/SemanticUtils.h>
+#include <vanadium/lib/Arena.h>
 #include <vanadium/lib/ArenaString.h>
 #include <vanadium/tooling/Solution.h>
 
 #include "vanadium/ls/LanguageServerConv.h"
-#include "vanadium/ls/LanguageServerLogger.h"
 #include "vanadium/ls/LanguageServerSolution.h"
 #include "vanadium/ls/detail/Definition.h"
 
 // TODO: maybe track file version
-struct InlayHintPayload {
+struct InlayHintPayload {  // NOLINT(misc-use-internal-linkage)
   std::string path;
   vanadium::ast::pos_t anchor_pos;
   vanadium::ast::NodeKind node_kind;
@@ -64,64 +64,48 @@ struct glz::meta<InlayHintPayload> {
 namespace vanadium::ls::detail {
 
 namespace {
-template <typename DeduceCompositeLiteralTypeFn = decltype(&core::checker::ext::DeduceCompositeLiteralType)>
-  requires std::is_invocable_r_v<core::checker::InstantiatedType, DeduceCompositeLiteralTypeFn, const core::SourceFile*,
-                                 const core::semantic::Scope*, const ast::nodes::CompositeLiteral*>
-struct InlayHintTargetLocatorOptions {
-  DeduceCompositeLiteralTypeFn deduceCompositeLiteralType;
-};
-constexpr auto kNonCachingInlayHintTargetLocatorOptions = InlayHintTargetLocatorOptions{
-    .deduceCompositeLiteralType =
-        [](const core::SourceFile* _file, const core::semantic::Scope* _scope,
-           const ast::nodes::CompositeLiteral* _cl) {
-          return core::checker::ext::DeduceCompositeLiteralType(_file, _scope, _cl);
-        },
-};
 
-// TODO: refactor, get rid of pair
-template <typename Options>
-[[nodiscard]] std::pair<const ast::Node*, bool> LocateInlayHintTarget(const core::SourceFile& file,
-                                                                      const core::semantic::Scope* scope,
-                                                                      const ast::Node* n, Options options) {
+const ast::nodes::FormalPars* GetCallableSymParams(const core::checker::InstantiatedType& sym) {
+  return ast::utils::GetCallableDeclParams(sym->Declaration()->As<ast::nodes::Decl>())->As<ast::nodes::FormalPars>();
+}
+
+core::checker::InstantiatedType LocateCompositeLiteralTarget(
+    const core::SourceFile& file, const core::semantic::Scope* scope, const ast::nodes::CompositeLiteral* m,
+    std::optional<core::checker::InstantiatedType> parent_hint = std::nullopt) {
+  if (parent_hint.has_value() && !*parent_hint) {
+    return core::checker::InstantiatedType::None();
+  }
+  const auto sym = core::checker::ext::DeduceCompositeLiteralType(
+      &file, scope, m, parent_hint.value_or(core::checker::InstantiatedType::None()));
+  if (!sym || (sym.depth != 0) || !(sym->Flags() & core::semantic::SymbolFlags::kStructural)) {
+    return core::checker::InstantiatedType::None();
+  }
+  return sym;
+}
+
+core::checker::InstantiatedType LocateInlayHintTarget(const core::SourceFile& file, const core::semantic::Scope* scope,
+                                                      const ast::Node* n) {
   switch (n->nkind) {
     case ast::NodeKind::CallExpr: {
       const auto* m = n->As<ast::nodes::CallExpr>();
-
-      // ResolveCallableParams is not used because we need to filter out builtin functions
-      // return core::checker::utils::ResolveCallableParams(file, scope, m->args);  // -> FormalPars
-
       const auto fun_sym = core::checker::ResolveExprType(&file, scope, m->fun);
       if (!fun_sym ||
           !(fun_sym->Flags() & (core::semantic::SymbolFlags::kFunction | core::semantic::SymbolFlags::kTemplate))) {
-        return {nullptr, false};
+        return core::checker::InstantiatedType::None();
       }
-
-      return {ast::utils::GetCallableDeclParams(fun_sym->Declaration()->As<ast::nodes::Decl>()),
-              (fun_sym->Flags() & core::semantic::SymbolFlags::kBuiltin)};  // -> FormalPars
+      return fun_sym;
     }
     case ast::NodeKind::CompositeLiteral: {
-      const auto* m = n->As<ast::nodes::CompositeLiteral>();
-      const auto sym = options.deduceCompositeLiteralType(&file, scope, m);
-      if (!sym) {
-        return {nullptr, false};
-      }
-
-      if ((sym.depth != 0) || !(sym->Flags() & core::semantic::SymbolFlags::kStructural)) {
-        return {nullptr, false};
-      }
-      return {sym->Declaration(), false};
+      return LocateCompositeLiteralTarget(file, scope, n->As<ast::nodes::CompositeLiteral>());
     }
     default:
-      return {nullptr, false};
+      return core::checker::InstantiatedType::None();
   }
 }
 
-template <typename InlayHintTargetLocatorOptions>
-void ComputeInlayHint(const core::SourceFile& file, const core::semantic::Scope* scope, const ast::Node* n,
-                      lib::Arena& arena, std::vector<lsp::InlayHint>& out,
-                      InlayHintTargetLocatorOptions inlayHintTargetLocatorOptions) {
-  const auto [tgt, is_builtin] = LocateInlayHintTarget(file, scope, n, inlayHintTargetLocatorOptions);
-  if (!tgt) {
+void ComputeInlayHints(const core::SourceFile& file, const ast::Node* n, core::checker::InstantiatedType sym,
+                       lib::Arena& arena, std::vector<lsp::InlayHint>& out) {
+  if (!sym) {
     return;
   }
 
@@ -142,7 +126,8 @@ void ComputeInlayHint(const core::SourceFile& file, const core::semantic::Scope*
     case ast::NodeKind::CallExpr: {
       const auto* m = n->As<ast::nodes::CallExpr>();
 
-      const auto* params = tgt->template As<ast::nodes::FormalPars>();
+      const bool is_builtin = sym->Flags() & core::semantic::kBuiltin;
+      const auto* params = GetCallableSymParams(sym);
       const auto* params_file = ast::utils::SourceFileOf(params);
 
       for (const auto& [idx, arg] : m->args->list | std::views::enumerate) {
@@ -187,12 +172,13 @@ void ComputeInlayHint(const core::SourceFile& file, const core::semantic::Scope*
     case ast::NodeKind::CompositeLiteral: {
       const auto* m = n->As<ast::nodes::CompositeLiteral>();
 
-      const auto stfields = ast::utils::GetStructFields(tgt);
+      const auto* stdecl = sym->Declaration();
+      const auto stfields = ast::utils::GetStructFields(stdecl);
       if (!stfields) [[unlikely]] {
         break;
       }
 
-      const auto* stdecl_file = ast::utils::SourceFileOf(tgt);
+      const auto* stdecl_file = ast::utils::SourceFileOf(stdecl);
 
       for (const auto& [idx, arg] : m->list | std::views::enumerate) {
         if (idx >= std::ssize(*stfields)) {
@@ -202,12 +188,12 @@ void ComputeInlayHint(const core::SourceFile& file, const core::semantic::Scope*
           break;
         }
 
-        const auto& param_name_opt = (*stfields)[idx]->name;
-        if (!param_name_opt) [[unlikely]] {
+        const auto& param_name_ident = (*stfields)[idx]->name;
+        if (!param_name_ident) [[unlikely]] {
           break;
         }
 
-        const auto param_name = stdecl_file->Text(*param_name_opt);
+        const auto param_name = stdecl_file->Text(*param_name_ident);
         if (param_name == file.Text(arg)) {
           continue;
         }
@@ -221,71 +207,69 @@ void ComputeInlayHint(const core::SourceFile& file, const core::semantic::Scope*
       break;
   }
 }
+
 }  // namespace
 
 std::vector<lsp::InlayHint> CollectInlayHints(const lsp::InlayHintParams& params, const core::SourceFile& file,
-                                              LsSessionRef d) {
+                                              lib::Arena& arena) {
   if (!file.module) {
     return {};
   }
 
   const auto requested_range = conv::FromLSPRange(params.range, file.ast);
-  std::vector<lsp::InlayHint> hints;
+
+  std::vector<lsp::InlayHint> result;
 
   const core::semantic::Scope* scope{nullptr};
-
-  std::stack<core::checker::InstantiatedType> cl_type_cache;
-  cl_type_cache.emplace(nullptr);
-  //
-  const auto memoizing_visitor = [&](this auto&& self, const ast::Node* n) {
-    ComputeInlayHint(file, scope, n, d.arena, hints,
-                     InlayHintTargetLocatorOptions{
-                         .deduceCompositeLiteralType =
-                             [&](const core::SourceFile* _file, const core::semantic::Scope* _scope,
-                                 const ast::nodes::CompositeLiteral* _cl) {
-                               const auto res = core::checker::ext::DeduceCompositeLiteralType(_file, _scope, _cl,
-                                                                                               cl_type_cache.top());
-                               cl_type_cache.emplace(res);
-                               return res;
-                             },
-                     });
-    n->Accept(self);
-    if (n->nkind == ast::NodeKind::CompositeLiteral) {
-      cl_type_cache.pop();
-    }
-    return false;
-  };
-
-  const auto overlaps = [](const ast::Range& a, const ast::Range& b) {
-    return std::max(a.begin, b.begin) <= std::min(a.end, b.end);
-  };
   core::semantic::InspectScope(
       file.module->scope,
       [&](const core::semantic::Scope* scope_under_inspection) {
         scope = scope_under_inspection;
       },
-      [&](const ast::Node* n) -> bool {
-        if (overlaps(requested_range, n->nrange)) {
-          if (n->nkind == ast::NodeKind::CompositeLiteral) {
-            memoizing_visitor(n);
+      [&](this auto&& self, const ast::Node* n,
+          std::optional<core::checker::InstantiatedType> parent_cl_type = std::nullopt) -> bool {
+        if (!n->nrange.Overlaps(requested_range)) {
+          return false;
+        }
+        switch (n->nkind) {
+          case ast::NodeKind::CompositeLiteral: {
+            const auto* m = n->As<ast::nodes::CompositeLiteral>();
+            const auto sym = LocateCompositeLiteralTarget(file, scope, m, parent_cl_type);
+            ComputeInlayHints(file, n, sym, arena, result);
+            for (const auto* expr : m->list) {
+              const auto* item = expr;
+              if (const auto* ae = item->Maybe<ast::nodes::AssignmentExpr>()) {
+                item = ae->value;
+              }
+              if (item->nkind == ast::NodeKind::CompositeLiteral) {
+                ast::Inspect(item, [&self, sym](const ast::Node* child) {
+                  return self(child, sym);
+                });
+              } else {
+                ast::Inspect(item, self);
+              }
+            }
             return false;
           }
-          ComputeInlayHint(file, scope, n, d.arena, hints, kNonCachingInlayHintTargetLocatorOptions);
-          return true;
+          default: {
+            const auto sym = LocateInlayHintTarget(file, scope, n);
+            ComputeInlayHints(file, n, sym, arena, result);
+            return true;
+          }
         }
-        return n->nrange.Contains(requested_range);
       });
 
-  return hints;
+  return result;
 }
 
-std::optional<lsp::InlayHint> ResolveInlayHint(const lsp::InlayHint& original_hint, LsSessionRef d) {
+std::optional<lsp::InlayHint> ResolveInlayHint(const lsp::InlayHint& original_hint, const tooling::Solution& solution,
+                                               lib::Arena& arena) {
   if (!original_hint.data) {
     return std::nullopt;
   }
   const auto payload = glz::read_json<InlayHintPayload>(*original_hint.data);
 
-  const auto* project = d.solution.ProjectOf(d.solution.Directory().Join(payload->path));
+  const auto* project = solution.ProjectOf(solution.Directory().Join(payload->path));
   if (!project) [[unlikely]] {
     return std::nullopt;
   }
@@ -307,10 +291,9 @@ std::optional<lsp::InlayHint> ResolveInlayHint(const lsp::InlayHint& original_hi
     }
   }
 
-  const auto [tgt, _] =
-      LocateInlayHintTarget(*file, core::semantic::utils::FindScope(file->module->scope, container_node),
-                            container_node, kNonCachingInlayHintTargetLocatorOptions);
-  if (!tgt) {
+  const auto sym = LocateInlayHintTarget(*file, core::semantic::utils::FindScope(file->module->scope, container_node),
+                                         container_node);
+  if (!sym) {
     return std::nullopt;
   }
 
@@ -332,7 +315,7 @@ std::optional<lsp::InlayHint> ResolveInlayHint(const lsp::InlayHint& original_hi
         .value = std::get<std::string_view>(rendition.label),
         .location =
             lsp::Location{
-                .uri = d.arena.Take(PathToFileUri(d.solution, tgt_file->path)),
+                .uri = arena.Take(PathToFileUri(solution, tgt_file->path)),
                 .range = conv::ToLSPRange(range, tgt_file->ast),
             },
     }}};
@@ -344,8 +327,6 @@ std::optional<lsp::InlayHint> ResolveInlayHint(const lsp::InlayHint& original_hi
     case ast::NodeKind::CallExpr: {
       const auto* m = container_node->As<ast::nodes::CallExpr>();
 
-      const auto* params = tgt->As<ast::nodes::FormalPars>();
-
       while (n && n->parent != m->args) {
         n = n->parent;
       }
@@ -355,6 +336,7 @@ std::optional<lsp::InlayHint> ResolveInlayHint(const lsp::InlayHint& original_hi
         return std::nullopt;
       }
 
+      const auto* params = GetCallableSymParams(sym);
       const auto idx = it - m->args->list.begin();
       if (idx >= std::ssize(params->list)) {  //
         return std::nullopt;
@@ -371,7 +353,7 @@ std::optional<lsp::InlayHint> ResolveInlayHint(const lsp::InlayHint& original_hi
     case ast::NodeKind::CompositeLiteral: {
       const auto* m = container_node->As<ast::nodes::CompositeLiteral>();
 
-      const auto stfields = ast::utils::GetStructFields(tgt);
+      const auto stfields = ast::utils::GetStructFields(sym->Declaration());
       if (!stfields) [[unlikely]] {
         break;
       }
@@ -394,7 +376,7 @@ std::optional<lsp::InlayHint> ResolveInlayHint(const lsp::InlayHint& original_hi
       if (!field->name) {
         return std::nullopt;
       }
-      const auto* field_file = ast::utils::SourceFileOf(tgt);
+      const auto* field_file = ast::utils::SourceFileOf(field);
 
       return render(field_file, field->name->nrange);
     }
