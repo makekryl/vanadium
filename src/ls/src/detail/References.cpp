@@ -10,6 +10,7 @@
 #include <vanadium/core/Program.h>
 #include <vanadium/core/Semantic.h>
 #include <vanadium/core/TypeChecker.h>
+#include <vanadium/core/utils/SemanticUtils.h>
 
 #include "vanadium/ls/LanguageServerLogger.h"
 #include "vanadium/ls/detail/Definition.h"
@@ -265,12 +266,14 @@ void VisitReferences(const core::SourceFile* file, SymbolSearchResult symres, Re
   }
 
   if (symres.type->Flags() & core::semantic::SymbolFlags::kArgument) {
-    VisitLocalReferences(file, symres.scope, name, accept_from_file(file));
+    VisitLocalReferences(file, core::semantic::utils::FindScope(symres.scope, symres.node), name,
+                         accept_from_file(file));
     return;
   }
   if (symres.type->Flags() & core::semantic::SymbolFlags::kVariable) {
     if (ast::utils::GetPredecessor<ast::nodes::BlockStmt>(symres.node)) {
-      VisitLocalReferences(file, symres.scope, name, accept_from_file(file));
+      VisitLocalReferences(file, core::semantic::utils::FindScope(symres.scope, symres.node), name,
+                           accept_from_file(file));
     } else {
       wide_search(symres.type.sym, VisitTopLevelVarsReferencesInFile, [&](const auto* sf) {
         return accept_from_file(sf);
