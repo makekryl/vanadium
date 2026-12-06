@@ -137,28 +137,52 @@ void VisitComponentAugmentedScopesInFile(const core::semantic::Symbol* comp_sym,
   }
 }
 
-void VisitFunctionReferencesInFile(const core::semantic::Symbol* func_sym, const core::SourceFile* sf,
-                                   lib::Consumer<const ast::Node*> accept) {
-  const std::string_view func_name = func_sym->GetName();
-
+void VisitTopLevelVarsReferencesInFile(const core::semantic::Symbol* sym, const core::SourceFile* sf,
+                                       lib::Consumer<const ast::Node*> accept) {
   sf->ast.root->Accept([&](const ast::Node* n) {
     switch (n->nkind) {
+      case ast::NodeKind::Ident: {
+        const auto* m = n->As<ast::nodes::Ident>();
+        if (core::checker::ResolveExprSymbol(sf, sf->module->scope, m).sym == sym) {
+          accept(m);
+        }
+        return false;
+      }
+      default:
+        return true;
+    }
+  });
+}
+
+void VisitFunctionReferencesInFile(const core::semantic::Symbol* func_sym, const core::SourceFile* sf,
+                                   lib::Consumer<const ast::Node*> accept) {
+  const bool is_template_decl = func_sym->Flags() & core::semantic::kTemplate;
+
+  sf->ast.root->Accept([&](this auto&& self, const ast::Node* n) {
+    switch (n->nkind) {
+      case ast::NodeKind::Ident: {
+        const auto* m = n->As<ast::nodes::Ident>();
+        if (is_template_decl) {
+          // can be used without arguments
+          if (core::checker::ResolveExprSymbol(sf, sf->module->scope, m).sym == func_sym) {
+            accept(m);
+          }
+        }
+        return false;
+      }
       case ast::NodeKind::CallExpr: {
         const auto* m = n->As<ast::nodes::CallExpr>();
-        if (const auto* se = m->fun->Maybe<ast::nodes::SelectorExpr>()) {
-          if (core::checker::ResolveExprSymbol(sf, sf->module->scope, se).sym == func_sym) {
-            accept(se);
-          }
-        } else if (m->fun->nkind == ast::NodeKind::Ident && sf->Text(m->fun) == func_name) {
+        if (core::checker::ResolveExprSymbol(sf, sf->module->scope, m->fun).sym == func_sym) {
           accept(m->fun);
         }
-        return true;
+        ast::Inspect(m->args, self);
+        return false;
       }
       case ast::NodeKind::StructTypeDecl:
       case ast::NodeKind::EnumTypeDecl:
       case ast::NodeKind::PortTypeDecl:
       case ast::NodeKind::ComponentTypeDecl:
-      case ast::NodeKind::SelectorExpr:
+      case ast::NodeKind::SelectorExpr:  // TODO: remove this when class functions lookup is implemented
         return false;
       default:
         return true;
@@ -245,11 +269,14 @@ void VisitReferences(const core::SourceFile* file, SymbolSearchResult symres, Re
     return;
   }
   if (symres.type->Flags() & core::semantic::SymbolFlags::kVariable) {
-    if (ast::utils::GetPredecessor<ast::nodes::FuncDecl>(symres.node)) {
+    if (ast::utils::GetPredecessor<ast::nodes::BlockStmt>(symres.node)) {
       VisitLocalReferences(file, symres.scope, name, accept_from_file(file));
+    } else {
+      wide_search(symres.type.sym, VisitTopLevelVarsReferencesInFile, [&](const auto* sf) {
+        return accept_from_file(sf);
+      });
       return;
     }
-    // todo: ControlPart, ...
     return;
   }
   if (symres.type->Flags() & core::semantic::SymbolFlags::kField) {
