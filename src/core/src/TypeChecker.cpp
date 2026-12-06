@@ -1277,12 +1277,12 @@ class BasicTypeChecker {
       Introspect(n);
     }
   }
-  void ScopedVisit(const ast::nodes::BlockStmt* n) {
+  void ScopedVisit(const ast::nodes::BlockStmt* target) {
     // TODO: embed into existing ScopedVisitor somehow
 
     const semantic::Scope* block_scope{nullptr};
     for (const auto* child_scope : scope_->GetChildren()) {
-      if (child_scope->Container()->Contains(n)) {
+      if (child_scope->Container()->Contains(target)) {
         block_scope = child_scope;
       }
     }
@@ -2581,7 +2581,8 @@ bool BasicTypeChecker::Inspect(const ast::Node* n) {
         Visit(m->post);
       }
       if (m->body) [[likely]] {
-        ScopedVisit(m->body);
+        // not a ScopedVisit because ForStmt itself is the scope container
+        Visit(m->body);
       }
 
       return false;
