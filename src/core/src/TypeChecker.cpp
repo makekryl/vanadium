@@ -2518,7 +2518,11 @@ bool BasicTypeChecker::Inspect(const ast::Node* n) {
 
       ScopedVisit(m->consequent);
       if (m->alternate) {
-        Visit(m->alternate);
+        if (const auto* block = m->alternate->Maybe<ast::nodes::BlockStmt>()) {
+          ScopedVisit(block);
+        } else {
+          Visit(m->alternate);
+        }
       }
 
       return false;
