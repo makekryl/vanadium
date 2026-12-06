@@ -1,0 +1,30 @@
+module FunctionalCalls {
+
+function f(integer i, float f, boolean b) {}
+
+function t() {
+  f(1, 1.0, true);
+
+  f(
+    i := 1,
+    1.0,  // EXPECT_ERROR
+    true
+  );
+
+  f(
+    f := 1.0,
+    i := 1,  // EXPECT_ERROR
+    b := true
+  );
+
+  f(
+    i := 1,
+    f := 1.0,
+    b := true,
+    c := "hello"  // EXPECT_ERROR
+  );
+
+  f(1, 1.0, true, "hello");  // EXPECT_ERROR
+}
+
+}

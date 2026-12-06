@@ -1,0 +1,13 @@
+./FunctionalCalls.ttcn:
+  10:5: positional arguments cannot follow named ones
+        1.0,  // EXPECT_ERROR
+        ~~~                  
+  16:5: argument 'i' is out of order, it should precede 'f'
+        i := 1,  // EXPECT_ERROR
+        ~~~~~~                  
+  24:5: callable 'function f' does not have an argument with name 'c'
+        c := "hello"  // EXPECT_ERROR
+        ~                            
+  27:19: too many arguments: at most 3 arguments expected, 4 provided
+      f(1, 1.0, true, "hello");  // EXPECT_ERROR
+                      ~~~~~~~                   

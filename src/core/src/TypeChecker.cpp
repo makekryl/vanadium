@@ -1541,7 +1541,9 @@ void BasicTypeChecker::CheckArguments(ast::NodeSpan<ast::nodes::Expr> args, cons
     MatchTypes(n->nrange, actual_instance, expected_type);
   };
 
+  std::size_t valid_args_count{args_count};
   bool seen_named_argument{false};
+  bool had_positional_after_named{false};
   std::int64_t last_named_argument_idx{0};
   for (std::size_t i = 0; i < args_count; ++i) {
     const auto* argnode = args[i];
@@ -1581,6 +1583,7 @@ void BasicTypeChecker::CheckArguments(ast::NodeSpan<ast::nodes::Expr> args, cons
           last_named_argument_idx = idx;
           check_argument(property_sym->Declaration()->As<TParamDescriptorNode>(), ae->value);
         } else {
+          --valid_args_count;
           EmitError(TypeError{
               .range = ae->property->nrange,
               .message = [&] -> std::string {
@@ -1601,10 +1604,13 @@ void BasicTypeChecker::CheckArguments(ast::NodeSpan<ast::nodes::Expr> args, cons
       }
       default: {
         if (!Options.is_union && seen_named_argument) {
-          EmitError(TypeError{
-              .range = argnode->nrange,
-              .message = "positional arguments cannot follow named ones",
-          });
+          if (!had_positional_after_named) {
+            had_positional_after_named = true;
+            EmitError(TypeError{
+                .range = argnode->nrange,
+                .message = "positional arguments cannot follow named ones",
+            });
+          }
         }
         if (i >= maximal_args_cnt) {
           Visit(argnode);
@@ -1634,7 +1640,7 @@ void BasicTypeChecker::CheckArguments(ast::NodeSpan<ast::nodes::Expr> args, cons
           return std::ranges::count_if(params, is_param_mandatory);
       }
     }();
-    if (args_count > maximal_args_cnt) {
+    if (valid_args_count > maximal_args_cnt) {
       EmitError(TypeError{
           .range =
               ast::Range{
