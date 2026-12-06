@@ -1145,6 +1145,7 @@ InstantiatedType ResolveDeclarationType(const SourceFile* file, const ast::Node*
       const auto* declfile = ast::utils::SourceFileOf(m);
       return {
           .sym = declfile->module->scope->ResolveDirect(declfile->Text(*m->name)),
+          .restriction = ParseTemplateRestriction(m->restriction),
           .is_instance = true,
       };
     }
