@@ -43,15 +43,17 @@ std::optional<SemanticToken> HighlightSym(const ast::Node* n, const core::checke
   }
   if (sym->Flags() & core::semantic::SymbolFlags::kTemplate) {
     return SemanticToken{
-        lsp::SemanticTokenTypes::kFunction,
-        (n->parent->nkind == ast::NodeKind::FuncDecl || n->parent->nkind == ast::NodeKind::TemplateDecl)
-            ? lsp::SemanticTokenModifiers::kDeclaration
-            : lsp::SemanticTokenModifiers::kUnset,
+        lsp::SemanticTokenTypes::kVariable,
+        lsp::SemanticTokenModifiers::kReadonly |
+            (n->parent->nkind == ast::NodeKind::TemplateDecl ? lsp::SemanticTokenModifiers::kDeclaration
+                                                             : lsp::SemanticTokenModifiers::kUnset),
     };
   }
   if (sym->Flags() & core::semantic::SymbolFlags::kFunction) {
     if (n->parent->nkind == ast::NodeKind::FuncDecl) {
-      return SemanticToken{lsp::SemanticTokenTypes::kFunction, lsp::SemanticTokenModifiers::kDeclaration};
+      return SemanticToken{lsp::SemanticTokenTypes::kFunction, n->parent->nkind == ast::NodeKind::FuncDecl
+                                                                   ? lsp::SemanticTokenModifiers::kDeclaration
+                                                                   : lsp::SemanticTokenModifiers::kUnset};
     }
     return lsp::SemanticTokenTypes::kFunction;
   }
