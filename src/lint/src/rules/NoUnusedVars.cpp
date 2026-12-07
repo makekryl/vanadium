@@ -7,6 +7,7 @@
 #include <vanadium/ast/ASTTypes.h>
 #include <vanadium/ast/utils/ASTUtils.h>
 #include <vanadium/core/Semantic.h>
+#include <vanadium/lib/ArenaString.h>
 
 #include "vanadium/lint/Context.h"
 #include "vanadium/lint/Rule.h"
@@ -82,9 +83,10 @@ struct ScopeChecker {
       }
       const auto& name = sym.GetName();
       if (!used_vars.contains(name)) {
-        ctx.Report(GetVariableNameRange(sym.Declaration()),
-                   std::format("{} '{}' is not used", is_argument ? "argument" : "variable", name),
-                   ProblemFlags::kUnnecessary);
+        ctx.Report(
+            GetVariableNameRange(sym.Declaration()),
+            lib::FormatStringToArena(ctx.Arena(), "{} '{}' is not used", is_argument ? "argument" : "variable", name),
+            ProblemFlags::kUnnecessary);
       } else {
         used_vars.erase(name);
       }

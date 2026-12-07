@@ -5,6 +5,7 @@
 #include <vanadium/core/Semantic.h>
 #include <vanadium/core/TypeChecker.h>
 #include <vanadium/core/utils/SemanticUtils.h>
+#include <vanadium/lib/ArenaString.h>
 
 #include "vanadium/lint/Context.h"
 #include "vanadium/lint/Rule.h"
@@ -31,7 +32,8 @@ void Check(RuleContext& ctx, const ast::Node* n) {
   }
 
   if (argtype.restriction == core::checker::TemplateRestrictionKind::kNone) [[unlikely]] {
-    ctx.Report(m->fun->nrange, std::format("{}'s argument is already a value", callee), ProblemFlags::kUnnecessary);
+    ctx.Report(m->fun->nrange, lib::FormatStringToArena(ctx.Arena(), "{}'s argument is already a value", callee),
+               ProblemFlags::kUnnecessary);
   }
 }
 }  // namespace

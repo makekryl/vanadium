@@ -6,6 +6,7 @@
 
 #include <vanadium/ast/ASTNodes.h>
 #include <vanadium/core/Semantic.h>
+#include <vanadium/lib/ArenaString.h>
 
 #include "vanadium/lint/Context.h"
 #include "vanadium/lint/Rule.h"
@@ -90,7 +91,7 @@ struct ScopeChecker {
       }
       const auto& name = sym.GetName();
       if (!mutable_vars.contains(name)) {
-        ctx.Report(sym.Declaration()->nrange, std::format("'{}' can be made const", name));
+        ctx.Report(sym.Declaration()->nrange, lib::FormatStringToArena(ctx.Arena(), "'{}' can be made const", name));
       } else {
         mutable_vars.erase(name);
       }

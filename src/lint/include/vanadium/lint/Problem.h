@@ -15,7 +15,7 @@ namespace vanadium::lint {
 
 struct Autofix {
   ast::Range range;
-  std::string replacement;
+  std::string_view replacement;
   const char* action_label{nullptr};
 
   static Autofix Removal(const core::SourceFile&, const ast::Range&, const char* action_label = nullptr);
@@ -30,7 +30,7 @@ ENUM_FLAGS_TRAITS(ProblemFlags);
 
 struct Problem {
   ast::Range range;
-  std::string description;
+  std::string_view description;
   const Rule* reporter;
   const Autofix* autofix{nullptr};  // optional
   ProblemFlags flags;
