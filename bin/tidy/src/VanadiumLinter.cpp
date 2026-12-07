@@ -75,6 +75,8 @@ int main(int argc, char* argv[]) {
 
   const auto t_lint_begin = std::chrono::steady_clock::now();
 
+  bool had_file_write_failures{false};
+
   std::size_t total_problems = 0;
   std::size_t fixed_problems = 0;
   auto linter = CreateLinter();
@@ -113,7 +115,8 @@ int main(int argc, char* argv[]) {
               "{} {}",
               cfmt::format(cfmt::fg(cfmt::color::red) | cfmt::emphasis::bold, "failed to write to file {}:", sf.path),
               err->String());
-          return 2;
+          had_file_write_failures = true;
+          continue;
         }
         fixed_problems += (fix_result->new_problems.size() >= initial_problems_count)
                               ? 0
@@ -147,6 +150,9 @@ int main(int argc, char* argv[]) {
   cfmt::print(cfmt::fg(cfmt::color::cyan), "\n                         ({} ms)\n",
               std::chrono::duration_cast<std::chrono::milliseconds>(t_lint_end - t_lint_begin).count());
 
+  if (had_file_write_failures) {
+    return 2;
+  }
   return has_problems ? 1 : 0;
 }
 }  // namespace
