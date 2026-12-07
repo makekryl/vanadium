@@ -2579,7 +2579,7 @@ bool BasicTypeChecker::Inspect(const ast::Node* n) {
       if (m->post) [[likely]] {
         Visit(m->post);
       }
-      if (m->body) [[likely]] {
+      if (m->body && m->body->nkind != ast::NodeKind::ErrorNode) [[likely]] {
         ScopedVisit(m->body);
       }
 
