@@ -1,0 +1,163 @@
+module BinaryExpressions {
+
+function ok() {
+  var integer i := 1 + 2;
+  i := 1 - 2;
+  i := 1 * 2;
+  i := 1 / 2;
+  i := 1 mod 2;
+  i := 1 - i;
+  i := 1 * i;
+  i := 1 / i;
+  i := 1 mod i;
+  i := i - 2;
+  i := i * 2;
+  i := i / 2;
+  i := i mod 2;
+  i := i - i;
+  i := i * i;
+  i := i / i;
+  i := i mod i;
+
+  var float f := 1.0 + 2.0;
+  f := 1.0 - 2.0;
+  f := 1.0 * 2.0;
+  f := 1.0 / 2.0;
+  f := 1.0 - f;
+  f := 1.0 * f;
+  f := 1.0 / f;
+  f := f - 2.0;
+  f := f * 2.0;
+  f := f / 2.0;
+  f := f - f;
+  f := f * f;
+  f := f / f;
+
+  var boolean b := true and false;
+  b := true or false;
+  b := true xor false;
+  b := true and b;
+  b := true or b;
+  b := true xor b;
+  b := b and false;
+  b := b or false;
+  b := b xor false;
+  b := b and b;
+  b := b or b;
+  b := b xor b;
+  b := 1 == 2;
+  b := 1 != 2;
+
+  var charstring cs := "X" & "Y";
+  var bitstring bs := '1'B & '0'B;
+  var octetstring os := 'A'O & 'B'O;
+  var hexstring hs := 'A'H & 'B'H;
+}
+
+
+function ok2() {
+  var integer i := 1 + 2;
+  i := 1 - 2 + 3;
+  i := 1 * 2 + 3;
+  i := 1 / 2 + 3;
+  i := 1 mod 2 + 3;
+  i := 1 - i + 3;
+  i := 1 * i + 3;
+  i := 1 / i + 3;
+  i := 1 mod i + 3;
+  i := i - 2 + 3;
+  i := i * 2 + 3;
+  i := i / 2 + 3;
+  i := i mod 2 + 3;
+  i := i - i + 3;
+  i := i * i + 3;
+  i := i / i + 3;
+  i := i mod i + 3;
+
+  var float f := 1.0 + 2.0 + 3.0;
+  f := 1.0 - 2.0 + 3.0;
+  f := 1.0 * 2.0 + 3.0;
+  f := 1.0 / 2.0 + 3.0;
+  f := 1.0 - f + 3.0;
+  f := 1.0 * f + 3.0;
+  f := 1.0 / f + 3.0;
+  f := f - 2.0 + 3.0;
+  f := f * 2.0 + 3.0;
+  f := f / 2.0 + 3.0;
+  f := f - f + 3.0;
+  f := f * f + 3.0;
+  f := f / f + 3.0;
+
+  var boolean b := true and false and false;
+  b := true or false and false;
+  b := true xor false and false;
+  b := true and b and false;
+  b := true or b and false;
+  b := true xor b and false;
+  b := b and false and false;
+  b := b or false and false;
+  b := b xor false and false;
+  b := b and b and b;
+  b := b or b and b;
+  b := b xor b and b;
+  b := (1 mod 3) == 4;
+  b := (1 mod 3) != 4;
+
+  var charstring cs := "X" & "Y" & "Z";
+  var bitstring bs := '1'B & '0'B & '1'B;
+  var octetstring os := 'A'O & 'B'O & 'C'O;
+  var hexstring hs := 'A'H & 'B'H & 'C'H;
+}
+
+function bad() {
+  var float f;
+  var integer i := 1 + 2.0;  // EXPECT_ERROR
+  i := 1 - 2.0;  // EXPECT_ERROR
+  i := 1 * 2.0;  // EXPECT_ERROR
+  i := 1 / 2.0;  // EXPECT_ERROR
+  i := 1 mod 2.0;  // EXPECT_ERROR
+  i := 1.0 - i;  // EXPECT_ERROR  // EXPECT_ERROR
+  i := 1.0 * i;  // EXPECT_ERROR  // EXPECT_ERROR
+  i := 1.0 / i;  // EXPECT_ERROR  // EXPECT_ERROR
+  i := 1.0 mod i;  // EXPECT_ERROR
+  i := i - 2.0;  // EXPECT_ERROR
+  i := i * 2.0;  // EXPECT_ERROR
+  i := i / 2.0;  // EXPECT_ERROR
+  i := i mod 2.0;  // EXPECT_ERROR
+  i := i - f;  // EXPECT_ERROR
+  i := i * f;  // EXPECT_ERROR
+  i := i / f;  // EXPECT_ERROR
+  i := i mod f;  // EXPECT_ERROR
+
+  f := 1.0 + 2;  // EXPECT_ERROR
+  f := 1.0 - 2;  // EXPECT_ERROR
+  f := 1.0 * 2;  // EXPECT_ERROR
+  f := 1.0 / 2;  // EXPECT_ERROR
+  f := 1.0 mod 2;  // EXPECT_ERROR  // EXPECT_ERROR
+  f := 1 - f;  // EXPECT_ERROR
+  f := 1 * f;  // EXPECT_ERROR
+  f := 1 / f;  // EXPECT_ERROR
+  f := 1 mod f;  // EXPECT_ERROR  // EXPECT_ERROR
+  f := f - 2;  // EXPECT_ERROR
+  f := f * 2;  // EXPECT_ERROR
+  f := f / 2;  // EXPECT_ERROR
+  f := f mod 2;  // EXPECT_ERROR  // EXPECT_ERROR
+  f := f - i;  // EXPECT_ERROR
+  f := f * i;  // EXPECT_ERROR
+  f := f / i;  // EXPECT_ERROR
+  f := f mod i;  // EXPECT_ERROR  // EXPECT_ERROR
+
+  var boolean b := true xor false + 1;  // EXPECT_ERROR
+  b := b and b + 2;  // EXPECT_ERROR
+  b := b or b + 3;  // EXPECT_ERROR
+  b := b xor b + 4;  // EXPECT_ERROR
+  b := 1 mod 2;  // EXPECT_ERROR
+  b := 1;  // EXPECT_ERROR
+
+  var charstring cs := "X" & '1'B;  // EXPECT_ERROR
+  var bitstring bs := "Y" & '0'B;  // EXPECT_ERROR  // EXPECT_ERROR
+  var octetstring os := 'A'O & 'B'H;  // EXPECT_ERROR
+  var hexstring hs := 'A'O & 'B'H;  // EXPECT_ERROR  // EXPECT_ERROR
+}
+
+}

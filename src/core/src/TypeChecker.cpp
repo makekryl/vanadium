@@ -1876,14 +1876,12 @@ InstantiatedType BasicTypeChecker::CheckType(const ast::Node* n, InstantiatedTyp
           }
           break;
         }
-        case ast::TokenKind::INC:
         case ast::TokenKind::ADD:
         case ast::TokenKind::SUB:
         case ast::TokenKind::DEC:
         case ast::TokenKind::MUL:
         case ast::TokenKind::DIV:
-          if (x_type && x_type.sym != &builtins::kInteger && x_type.sym != &builtins::kFloat &&
-              !(x_type->Flags() & semantic::SymbolFlags::kEnumMember)) [[unlikely]] {
+          if (x_type && x_type.sym != &builtins::kInteger && x_type.sym != &builtins::kFloat) [[unlikely]] {
             EmitError(TypeError{
                 .range = m->x->nrange,
                 .message = std::format("integer or float expected, got '{}'", x_type->GetName()),
@@ -1891,6 +1889,16 @@ InstantiatedType BasicTypeChecker::CheckType(const ast::Node* n, InstantiatedTyp
             break;
           }
           match_both(x_type.sym);
+          break;
+        case ast::TokenKind::MOD:
+          if (x_type && x_type.sym != &builtins::kInteger) [[unlikely]] {
+            EmitError(TypeError{
+                .range = m->x->nrange,
+                .message = std::format("integer value expected, got '{}'", x_type->GetName()),
+            });
+            break;
+          }
+          match_both(&builtins::kInteger);
           break;
         case ast::TokenKind::SHL:
         case ast::TokenKind::SHR:
