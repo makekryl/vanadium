@@ -95,7 +95,7 @@ the value of the local verdict at the time when the test component was killed.
 }
 
 type class BuiltinTestcaseType {
-  external function stop(in __vargs_t reason);
+  external function stop(in __vargs_t reason := "");
 }
 const BuiltinTestcaseType testcase_;
 
@@ -914,7 +914,7 @@ apply
 */
 external function setverdict(
 	in verdicttype verdict,
-	in template __vargs_t reason
+	in template __vargs_t reason := ""
 )
 
 external function getverdict() return verdicttype

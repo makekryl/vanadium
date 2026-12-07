@@ -1725,7 +1725,20 @@ InstantiatedType BasicTypeChecker::CheckType(const ast::Node* n, InstantiatedTyp
       }
       //
 
-      if (params->list.size() == 1 && callee_file->Text(params->list.back()->type) == "__vargs_t") {
+      if (!params->list.empty() && callee_file->Text(params->list.back()->type) == "__vargs_t") {
+        const std::size_t fixed_count = params->list.size() - 1;
+        const auto fixed_params = params->list.first(fixed_count);
+        const auto fixed_args = m->args->list.first(std::min(m->args->list.size(), fixed_count));
+        const auto fixed_args_range = fixed_args.empty() ? m->args->nrange
+                                                         : ast::Range{
+                                                               .begin = fixed_args.front()->nrange.begin,
+                                                               .end = fixed_args.back()->nrange.end,
+                                                           };
+        CheckArguments<ast::nodes::FormalPar>(fixed_args, fixed_args_range, callee_file, callee_sym, fixed_params,
+                                              ArgumentsCheckPolicy::kRequireMandatory,
+                                              [](const ast::nodes::FormalPar* param) {
+                                                return param->value == nullptr;
+                                              });
         Visit(m->args);
         break;
       }
