@@ -532,6 +532,7 @@ bool Binder::Inspect(const ast::Node* n) {
               Visit(vd->type);
               for (const auto* declarator : vd->decls) {
                 MaybeVisit(declarator->arraydef);
+                MaybeVisit(declarator->value);
                 if (declarator->name) {
                   AddSymbol({
                       Lit(std::addressof(*declarator->name)),
