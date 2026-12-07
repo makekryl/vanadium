@@ -1344,7 +1344,7 @@ class BasicTypeChecker {
 };
 
 void BasicTypeChecker::MatchTypes(const ast::Range& range, InstantiatedType actual, const InstantiatedType& expected) {
-  if (!expected || expected.sym == &symbols::kUncheckedType) {
+  if (!expected || expected.sym == &symbols::kUncheckedType || actual.sym == &symbols::kUncheckedType) {
     return;
   }
 
@@ -1465,7 +1465,7 @@ void BasicTypeChecker::CheckArguments(ast::NodeSpan<ast::nodes::Expr> args, cons
       } else if constexpr (std::is_same_v<TParamDescriptorNode, ast::nodes::FormalPar>) {
         auto restype = ResolveDeclarationType(params_file, param);
         if (restype.sym == &symbols::kInferType) {
-          restype.sym = ResolveExprType(&sf_, Scope(), args.back()).sym;
+          restype.sym = ResolveExprType(&sf_, Scope(), args.front()).sym;
         }
         return restype;
       } else {

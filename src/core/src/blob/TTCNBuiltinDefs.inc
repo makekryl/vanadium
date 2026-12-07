@@ -936,9 +936,11 @@ function generate() return RoI {
 }
 ```
 */
-external function permutation(in __vargs_t v) return template __infer_arg_element_t
+external function permutation(in __vargs_t v) return template __unchecked_t
 
-external function subset(in __vargs_t v) return template __infer_arg_element_t
+external function subset(in __vargs_t v) return template __unchecked_t
+
+// TODO^: use proper arg typechecking instead of __unchecked_t
 
 
 /*

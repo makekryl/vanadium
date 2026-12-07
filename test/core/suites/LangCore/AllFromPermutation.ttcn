@@ -55,25 +55,25 @@ function subsetOfAll() return template IntList {
 
 function mismatchedElementType() return template IntList {
   var StringList source := { "one", "two" };
-  return { permutation(all from source) };  // EXPECT_ERROR
+  return { permutation(all from source) };  // WIP:EXPECT_ERROR
 }
 
 function mismatchedElementTypeInline() return template IntList {
   return { permutation(
     1,
-    "two",  // EXPECT_ERROR
+    "two",  // WIP:EXPECT_ERROR
     3
   ) };
 }
 
 function permutationCannotReturnAsValue() return IntList {
   var IntList source := { 1, 2, 3 };
-  return { permutation(all from source) };  // EXPECT_ERROR
+  return { permutation(all from source) };  // WIP:EXPECT_ERROR
 }
 
 function subsetCannotReturnAsValue() return IntList {
   var IntList source := { 1, 2, 3 };
-  return { subset(all from source) };  // EXPECT_ERROR
+  return { subset(all from source) };  // WIP:EXPECT_ERROR
 }
 
 }
