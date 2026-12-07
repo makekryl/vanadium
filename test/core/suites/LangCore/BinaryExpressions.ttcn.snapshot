@@ -1,160 +1,160 @@
 ./BinaryExpressions.ttcn:
-  114:24: expected value of type 'integer', got 'float'
+  116:24: expected value of type 'integer', got 'float'
       var integer i := 1 + 2.0;  // EXPECT_ERROR
                            ~~~                  
-  115:12: expected value of type 'integer', got 'float'
+  117:12: expected value of type 'integer', got 'float'
       i := 1 - 2.0;  // EXPECT_ERROR
                ~~~                  
-  116:12: expected value of type 'integer', got 'float'
+  118:12: expected value of type 'integer', got 'float'
       i := 1 * 2.0;  // EXPECT_ERROR
                ~~~                  
-  117:12: expected value of type 'integer', got 'float'
+  119:12: expected value of type 'integer', got 'float'
       i := 1 / 2.0;  // EXPECT_ERROR
                ~~~                  
-  118:14: expected value of type 'integer', got 'float'
+  120:14: expected value of type 'integer', got 'float'
       i := 1 mod 2.0;  // EXPECT_ERROR
                  ~~~                  
-  119:14: expected value of type 'float', got 'integer'
-      i := 1.0 - i;  // EXPECT_ERROR  // EXPECT_ERROR
-                 ~                                   
-  119:8: expected value of type 'integer', got 'float'
-      i := 1.0 - i;  // EXPECT_ERROR  // EXPECT_ERROR
-           ~~~~~~~                                   
-  120:14: expected value of type 'float', got 'integer'
-      i := 1.0 * i;  // EXPECT_ERROR  // EXPECT_ERROR
-                 ~                                   
-  120:8: expected value of type 'integer', got 'float'
-      i := 1.0 * i;  // EXPECT_ERROR  // EXPECT_ERROR
-           ~~~~~~~                                   
   121:14: expected value of type 'float', got 'integer'
-      i := 1.0 / i;  // EXPECT_ERROR  // EXPECT_ERROR
+      i := 1.0 - i;  // EXPECT_ERROR  // EXPECT_ERROR
                  ~                                   
   121:8: expected value of type 'integer', got 'float'
+      i := 1.0 - i;  // EXPECT_ERROR  // EXPECT_ERROR
+           ~~~~~~~                                   
+  122:14: expected value of type 'float', got 'integer'
+      i := 1.0 * i;  // EXPECT_ERROR  // EXPECT_ERROR
+                 ~                                   
+  122:8: expected value of type 'integer', got 'float'
+      i := 1.0 * i;  // EXPECT_ERROR  // EXPECT_ERROR
+           ~~~~~~~                                   
+  123:14: expected value of type 'float', got 'integer'
+      i := 1.0 / i;  // EXPECT_ERROR  // EXPECT_ERROR
+                 ~                                   
+  123:8: expected value of type 'integer', got 'float'
       i := 1.0 / i;  // EXPECT_ERROR  // EXPECT_ERROR
            ~~~~~~~                                   
-  122:8: integer value expected, got 'float'
+  124:8: integer value expected, got 'float'
       i := 1.0 mod i;  // EXPECT_ERROR
            ~~~                        
-  123:12: expected value of type 'integer', got 'float'
+  125:12: expected value of type 'integer', got 'float'
       i := i - 2.0;  // EXPECT_ERROR
                ~~~                  
-  124:12: expected value of type 'integer', got 'float'
+  126:12: expected value of type 'integer', got 'float'
       i := i * 2.0;  // EXPECT_ERROR
                ~~~                  
-  125:12: expected value of type 'integer', got 'float'
+  127:12: expected value of type 'integer', got 'float'
       i := i / 2.0;  // EXPECT_ERROR
                ~~~                  
-  126:14: expected value of type 'integer', got 'float'
+  128:14: expected value of type 'integer', got 'float'
       i := i mod 2.0;  // EXPECT_ERROR
                  ~~~                  
-  127:12: expected value of type 'integer', got 'float'
+  129:12: expected value of type 'integer', got 'float'
       i := i - f;  // EXPECT_ERROR
                ~                  
-  128:12: expected value of type 'integer', got 'float'
+  130:12: expected value of type 'integer', got 'float'
       i := i * f;  // EXPECT_ERROR
                ~                  
-  129:12: expected value of type 'integer', got 'float'
+  131:12: expected value of type 'integer', got 'float'
       i := i / f;  // EXPECT_ERROR
                ~                  
-  130:14: expected value of type 'integer', got 'float'
+  132:14: expected value of type 'integer', got 'float'
       i := i mod f;  // EXPECT_ERROR
                  ~                  
-  132:14: expected value of type 'float', got 'integer'
+  134:14: expected value of type 'float', got 'integer'
       f := 1.0 + 2;  // EXPECT_ERROR
                  ~                  
-  133:14: expected value of type 'float', got 'integer'
+  135:14: expected value of type 'float', got 'integer'
       f := 1.0 - 2;  // EXPECT_ERROR
                  ~                  
-  134:14: expected value of type 'float', got 'integer'
+  136:14: expected value of type 'float', got 'integer'
       f := 1.0 * 2;  // EXPECT_ERROR
                  ~                  
-  135:14: expected value of type 'float', got 'integer'
+  137:14: expected value of type 'float', got 'integer'
       f := 1.0 / 2;  // EXPECT_ERROR
                  ~                  
-  136:8: integer value expected, got 'float'
+  138:8: integer value expected, got 'float'
       f := 1.0 mod 2;  // EXPECT_ERROR  // EXPECT_ERROR
            ~~~                                         
-  137:12: expected value of type 'integer', got 'float'
-      f := 1 - f;  // EXPECT_ERROR
-               ~                  
-  137:8: expected value of type 'float', got 'integer'
-      f := 1 - f;  // EXPECT_ERROR
-           ~~~~~                  
-  138:12: expected value of type 'integer', got 'float'
-      f := 1 * f;  // EXPECT_ERROR
-               ~                  
-  138:8: expected value of type 'float', got 'integer'
-      f := 1 * f;  // EXPECT_ERROR
-           ~~~~~                  
   139:12: expected value of type 'integer', got 'float'
-      f := 1 / f;  // EXPECT_ERROR
+      f := 1 - f;  // EXPECT_ERROR
                ~                  
   139:8: expected value of type 'float', got 'integer'
+      f := 1 - f;  // EXPECT_ERROR
+           ~~~~~                  
+  140:12: expected value of type 'integer', got 'float'
+      f := 1 * f;  // EXPECT_ERROR
+               ~                  
+  140:8: expected value of type 'float', got 'integer'
+      f := 1 * f;  // EXPECT_ERROR
+           ~~~~~                  
+  141:12: expected value of type 'integer', got 'float'
+      f := 1 / f;  // EXPECT_ERROR
+               ~                  
+  141:8: expected value of type 'float', got 'integer'
       f := 1 / f;  // EXPECT_ERROR
            ~~~~~                  
-  140:14: expected value of type 'integer', got 'float'
+  142:14: expected value of type 'integer', got 'float'
       f := 1 mod f;  // EXPECT_ERROR  // EXPECT_ERROR
                  ~                                   
-  140:8: expected value of type 'float', got 'integer'
+  142:8: expected value of type 'float', got 'integer'
       f := 1 mod f;  // EXPECT_ERROR  // EXPECT_ERROR
            ~~~~~~~                                   
-  141:12: expected value of type 'float', got 'integer'
+  143:12: expected value of type 'float', got 'integer'
       f := f - 2;  // EXPECT_ERROR
                ~                  
-  142:12: expected value of type 'float', got 'integer'
+  144:12: expected value of type 'float', got 'integer'
       f := f * 2;  // EXPECT_ERROR
                ~                  
-  143:12: expected value of type 'float', got 'integer'
+  145:12: expected value of type 'float', got 'integer'
       f := f / 2;  // EXPECT_ERROR
                ~                  
-  144:8: integer value expected, got 'float'
+  146:8: integer value expected, got 'float'
       f := f mod 2;  // EXPECT_ERROR  // EXPECT_ERROR
            ~                                         
-  145:12: expected value of type 'float', got 'integer'
+  147:12: expected value of type 'float', got 'integer'
       f := f - i;  // EXPECT_ERROR
                ~                  
-  146:12: expected value of type 'float', got 'integer'
+  148:12: expected value of type 'float', got 'integer'
       f := f * i;  // EXPECT_ERROR
                ~                  
-  147:12: expected value of type 'float', got 'integer'
+  149:12: expected value of type 'float', got 'integer'
       f := f / i;  // EXPECT_ERROR
                ~                  
-  148:8: integer value expected, got 'float'
+  150:8: integer value expected, got 'float'
       f := f mod i;  // EXPECT_ERROR  // EXPECT_ERROR
            ~                                         
-  150:29: integer or float expected, got 'boolean'
+  152:29: integer or float expected, got 'boolean'
       var boolean b := true xor false + 1;  // EXPECT_ERROR
                                 ~~~~~                      
-  151:14: integer or float expected, got 'boolean'
+  153:14: integer or float expected, got 'boolean'
       b := b and b + 2;  // EXPECT_ERROR
                  ~                      
-  152:13: integer or float expected, got 'boolean'
+  154:13: integer or float expected, got 'boolean'
       b := b or b + 3;  // EXPECT_ERROR
                 ~                      
-  153:14: integer or float expected, got 'boolean'
+  155:14: integer or float expected, got 'boolean'
       b := b xor b + 4;  // EXPECT_ERROR
                  ~                      
-  154:8: expected value of type 'boolean', got 'integer'
+  156:8: expected value of type 'boolean', got 'integer'
       b := 1 mod 2;  // EXPECT_ERROR
            ~~~~~~~                  
-  155:8: expected value of type 'boolean', got 'integer'
+  157:8: expected value of type 'boolean', got 'integer'
       b := 1;  // EXPECT_ERROR
            ~                  
-  157:30: expected value of type 'charstring', got 'bitstring'
+  159:30: expected value of type 'charstring', got 'bitstring'
       var charstring cs := "X" & '1'B;  // EXPECT_ERROR
                                  ~~~~                  
-  158:29: expected value of type 'charstring', got 'bitstring'
+  160:29: expected value of type 'charstring', got 'bitstring'
       var bitstring bs := "Y" & '0'B;  // EXPECT_ERROR  // EXPECT_ERROR
                                 ~~~~                                   
-  158:23: expected value of type 'bitstring', got 'charstring'
+  160:23: expected value of type 'bitstring', got 'charstring'
       var bitstring bs := "Y" & '0'B;  // EXPECT_ERROR  // EXPECT_ERROR
                           ~~~~~~~~~~                                   
-  159:32: expected value of type 'octetstring', got 'hexstring'
+  161:32: expected value of type 'octetstring', got 'hexstring'
       var octetstring os := 'A'O & 'B'H;  // EXPECT_ERROR
                                    ~~~~                  
-  160:30: expected value of type 'octetstring', got 'hexstring'
+  162:30: expected value of type 'octetstring', got 'hexstring'
       var hexstring hs := 'A'O & 'B'H;  // EXPECT_ERROR  // EXPECT_ERROR
                                  ~~~~                                   
-  160:23: expected value of type 'hexstring', got 'octetstring'
+  162:23: expected value of type 'hexstring', got 'octetstring'
       var hexstring hs := 'A'O & 'B'H;  // EXPECT_ERROR  // EXPECT_ERROR
                           ~~~~~~~~~~~                                   

@@ -1488,7 +1488,10 @@ void BasicTypeChecker::CheckArguments(ast::NodeSpan<ast::nodes::Expr> args, cons
       } else if constexpr (std::is_same_v<TParamDescriptorNode, ast::nodes::FormalPar>) {
         auto restype = ResolveDeclarationType(params_file, param);
         if (restype.sym == &symbols::kInferType) {
-          restype.sym = ResolveExprType(&sf_, Scope(), args.front()).sym;
+          restype.sym = ResolveExprType(&sf_, Scope(), args.back()).sym;
+          if (!restype.sym) {
+            restype.sym = ResolveExprType(&sf_, Scope(), args.front()).sym;
+          }
         }
         return restype;
       } else {
@@ -1981,6 +1984,10 @@ InstantiatedType BasicTypeChecker::CheckType(const ast::Node* n, InstantiatedTyp
         case ast::TokenKind::XOR:
         case ast::TokenKind::NOT:
           match_both(&builtins::kBoolean);
+          break;
+        case ast::TokenKind::OR4B:
+        case ast::TokenKind::XOR4B:
+          match_both(&builtins::kBitstring);
           break;
         case ast::TokenKind::DECODE:
           //
