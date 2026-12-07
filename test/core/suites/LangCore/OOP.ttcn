@@ -84,6 +84,8 @@ type class MyDerivedClass extends MyAbstractClass {
   }
 }
 
+type class NonRelatedClass {}
+
 function inheritance() {
   // TODO: check inheritance hierachy - it is not checked now
   // TODO: constructor inheritance
@@ -95,6 +97,11 @@ function inheritance() {
 
   clz.nafun(1);  // EXPECT_ERROR
   clz.afun(1);   // EXPECT_ERROR
+
+  acceptBaseClass(NonRelatedClass.create());  // EXPECT_ERROR
+  acceptBaseClass(clz);
 }
+
+function acceptBaseClass(MyAbstractClass clz) {}
 
 }

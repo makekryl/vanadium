@@ -438,6 +438,28 @@ InstantiatedType ResolveIndexExprType(const SourceFile* sf, const semantic::Scop
   return resolver.Resolve(sf, scope, se);
 }
 
+bool IsClassInHierarchy(const semantic::Symbol* candidate_class, const semantic::Symbol* goal) {
+  assert(candidate_class->Flags() & semantic::kClass);
+  assert(goal->Flags() & semantic::kClass);
+
+  if (goal == &builtins::kObject) {
+    return true;
+  }
+  if (candidate_class == &builtins::kObject) {
+    return false;
+  }
+
+  const auto* sf = ast::utils::SourceFileOf(candidate_class->Declaration());
+  const auto* ctd = candidate_class->Declaration()->As<ast::nodes::ClassTypeDecl>();
+  return std::ranges::any_of(ctd->extends, [&](const auto& c_base) {
+    const auto* c_base_sym = ResolveExprSymbol(sf, sf->module->scope, c_base).sym;
+    if (c_base_sym == nullptr || !(c_base_sym->Flags() & semantic::kClass)) {
+      return false;
+    }
+    return (c_base_sym == goal || IsClassInHierarchy(c_base_sym, goal));
+  });
+}
+
 }  // namespace detail
 
 const semantic::Symbol* ResolveAliasedType(const semantic::Symbol* sym) {
@@ -1405,9 +1427,10 @@ void BasicTypeChecker::MatchTypes(const ast::Range& range, InstantiatedType actu
     return;
   }
 
-  if (expected.sym == &builtins::kObject && (actual->Flags() & semantic::SymbolFlags::kClass)) {
-    // TODO: check the real hierarchy!!!
-    return;
+  if ((expected.sym->Flags() & semantic::kClass) && (actual.sym->Flags() & semantic::kClass)) {
+    if (detail::IsClassInHierarchy(actual.sym, expected.sym)) {
+      return;
+    }
   }
 
   // TODO: read language spec and maybe make something more precise
