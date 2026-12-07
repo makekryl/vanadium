@@ -11,7 +11,7 @@ struct LruCacheTest : public ::testing::Test {
 };
 
 TEST_F(LruCacheTest, ReturnsEmptyForMissingKey) {
-  EXPECT_EQ(cache.get(1), std::nullopt);
+  EXPECT_EQ(cache.get(1), nullptr);
 }
 
 TEST_F(LruCacheTest, InsertsAndRetrievesValue) {
@@ -32,7 +32,7 @@ TEST_F(LruCacheTest, EvictsLeastRecentlyUsedItem) {
   cache.put(2, 200);
   cache.put(3, 300);
 
-  EXPECT_EQ(cache.get(1), std::nullopt);
+  EXPECT_EQ(cache.get(1), nullptr);
   EXPECT_EQ(cache.get(2), 200);
   EXPECT_EQ(cache.get(3), 300);
 }
@@ -45,7 +45,7 @@ TEST_F(LruCacheTest, GetUpdatesRecency) {
   cache.put(3, 300);
 
   EXPECT_EQ(cache.get(1), 100);
-  EXPECT_EQ(cache.get(2), std::nullopt);
+  EXPECT_EQ(cache.get(2), nullptr);
   EXPECT_EQ(cache.get(3), 300);
 }
 
@@ -57,7 +57,7 @@ TEST_F(LruCacheTest, UpdatingValueUpdatesRecency) {
   cache.put(3, 300);
 
   EXPECT_EQ(cache.get(1), 150);
-  EXPECT_EQ(cache.get(2), std::nullopt);
+  EXPECT_EQ(cache.get(2), nullptr);
   EXPECT_EQ(cache.get(3), 300);
 }
 
@@ -80,7 +80,7 @@ TEST(LruCacheTest, CapacityOneEvictsPreviousItem) {
   cache.put(1, 100);
   cache.put(2, 200);
 
-  EXPECT_EQ(cache.get(1), std::nullopt);
+  EXPECT_EQ(cache.get(1), nullptr);
   EXPECT_EQ(cache.get(2), 200);
 }
 
