@@ -159,6 +159,9 @@ lsp::CompletionList CollectCompletions(const lsp::CompletionParams& params, cons
   auto& items = completion_list.items;
 
   const auto* n = detail::FindNode(&file, params.position);
+  if (!n) [[unlikely]] {
+    return {};
+  }
 
   VLS_WARN("--- compl:: n={}, parent={}, grandparent={}", n->nkind, n->parent->nkind, n->parent->parent->nkind);
 
