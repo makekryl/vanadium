@@ -12,6 +12,7 @@
 #include <vanadium/ast/utils/Formatters.h>
 #include <vanadium/core/Program.h>
 #include <vanadium/core/Semantic.h>
+#include <vanadium/lib/ArenaString.h>
 
 #include "vanadium/ls/LanguageServerContext.h"
 #include "vanadium/ls/LanguageServerConv.h"
@@ -376,8 +377,9 @@ lsp::HoverResult ProvideHover(const lsp::HoverParams& params, const core::Source
       std::string fh;
       builder.WriteHeader("field", [&] -> std::string_view {
         if (m->parent->nkind == ast::NodeKind::StructTypeDecl) {
-          return fh = std::format("{}::{}", provider_file->ast.Text(*m->parent->As<ast::nodes::StructTypeDecl>()->name),
-                                  provider_file->ast.Text(*m->name));
+          return fh = lib::ArenaFmt(d.arena, "{}::{}",
+                                    provider_file->ast.Text(*m->parent->As<ast::nodes::StructTypeDecl>()->name),
+                                    provider_file->ast.Text(*m->name));
         }
         return provider_file->ast.Text(*m->name);
       }());
@@ -482,11 +484,11 @@ lsp::HoverResult ProvideHover(const lsp::HoverParams& params, const core::Source
           case ast::NodeKind::EnumSpec: {
             auto& buf = *d.arena.Alloc<std::string>();
             for (const auto* pn = parent->parent; pn->nkind == ast::NodeKind::Field;) {
-              buf = std::format("{}.{}", provider_file->Text(*pn->As<ast::nodes::Field>()->name), buf);
+              buf = lib::ArenaFmt(d.arena, "{}.{}", provider_file->Text(*pn->As<ast::nodes::Field>()->name), buf);
 
               if (pn->parent->nkind == ast::NodeKind::StructTypeDecl) {
-                buf =
-                    std::format("{}.{}", provider_file->Text(*pn->parent->As<ast::nodes::StructTypeDecl>()->name), buf);
+                buf = lib::ArenaFmt(d.arena, "{}.{}",
+                                    provider_file->Text(*pn->parent->As<ast::nodes::StructTypeDecl>()->name), buf);
               }
 
               pn = pn->parent->parent;
@@ -506,7 +508,7 @@ lsp::HoverResult ProvideHover(const lsp::HoverParams& params, const core::Source
 
         break;
       }
-      builder.WriteText(std::format("TODO: provide hover details for '{}'", decl->nkind));
+      builder.WriteText(lib::ArenaFmt(d.arena, "TODO: provide hover details for '{}'", decl->nkind));
       break;
   }
 

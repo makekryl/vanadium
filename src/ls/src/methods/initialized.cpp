@@ -6,6 +6,7 @@
 
 #include <LSProtocol.h>
 
+#include <vanadium/lib/ArenaString.h>
 #include <vanadium/lib/jsonrpc/Common.h>
 #include <vanadium/lib/lserver/Connection.h>
 #include <vanadium/tooling/Solution.h>
@@ -48,8 +49,8 @@ void methods::initialized::invoke(LsContext& ctx, const lib::jsonrpc::Empty&) {
                             };
                             for (const auto& sproj : ctx.solution->Projects()) {
                               for (const auto& search_path : sproj.project.SearchPaths()) {
-                                watchers.emplace_back(ctx.Temp<std::string>(
-                                    std::format("{}/**/*.{{ttcn,ttcn3}}", search_path.base_path)));
+                                watchers.emplace_back(lib::ArenaFmt(ctx.TemporaryArena(), "{}/**/*.{{ttcn,ttcn3}}",
+                                                                    search_path.base_path));
                               }
                             }
                             return watchers;

@@ -4,6 +4,7 @@
 
 #include <vanadium/core/Program.h>
 #include <vanadium/lib/Arena.h>
+#include <vanadium/lib/ArenaString.h>
 #include <vanadium/lib/concurrency/TaskArena.h>
 #include <vanadium/tooling/Filesystem.h>
 #include <vanadium/tooling/Project.h>
@@ -72,7 +73,7 @@ rpc::ExpectedResult<lsp::InitializeResult> methods::initialize::invoke(LsContext
       clientMessaging::ShowMessage(
           ctx, lsp::ShowMessageRequestParams{
                    .type = lsp::MessageType::kError,
-                   .message = ctx.Temp<std::string>(std::format("Solution initialization failed:\n{}", err_message)),
+                   .message = lib::ArenaFmt(ctx.TemporaryArena(), "Solution initialization failed:\n{}", err_message),
                });
     }
   }
