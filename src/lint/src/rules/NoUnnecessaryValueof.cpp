@@ -27,7 +27,8 @@ void Check(RuleContext& ctx, const ast::Node* n) {
   const auto* scope = core::semantic::utils::FindScope(ctx.File().module->scope, m);
   auto argtype = core::checker::ResolveExprType(&ctx.File(), scope, m->args->list[0]);
 
-  if (!argtype || (argtype->Flags() & core::semantic::SymbolFlags::kTemplate)) {
+  if (!argtype || (argtype->Flags() & core::semantic::SymbolFlags::kTemplate) ||
+      (argtype.is_optional_field && callee == "isvalue")) {
     return;
   }
 
