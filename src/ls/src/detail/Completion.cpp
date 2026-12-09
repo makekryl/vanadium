@@ -232,7 +232,7 @@ lsp::CompletionList CollectCompletions(const lsp::CompletionParams& params, cons
       //     .textEdit =
       //         lsp::TextEdit{
       //             .range = conv::ToLSPRange(n->nrange, file.ast),
-      //             .newText = lib::FormatStringToArena(d.arena, "lengthof({})", file.Text(n)),
+      //             .newText = lib::ArenaFmt(d.arena, "lengthof({})", file.Text(n)),
       //         },
       // });
     } else if (sym->Flags() & core::semantic::SymbolFlags::kImportedModule) {
@@ -268,7 +268,7 @@ lsp::CompletionList CollectCompletions(const lsp::CompletionParams& params, cons
             .label = name,
             .kind = lsp::CompletionItemKind::kProperty,
             .sortText = "0",
-            .insertText = lib::FormatStringToArena(d.arena, "{} := ", name),
+            .insertText = lib::ArenaFmt(d.arena, "{} := ", name),
         });
       }
     } else if (sym->Flags() & core::semantic::SymbolFlags::kList) {
@@ -313,7 +313,7 @@ lsp::CompletionList CollectCompletions(const lsp::CompletionParams& params, cons
               .label = name,
               .kind = lsp::CompletionItemKind::kProperty,
               .sortText = "1",
-              .insertText = lib::FormatStringToArena(d.arena, "{} := ", name),
+              .insertText = lib::ArenaFmt(d.arena, "{} := ", name),
           });
         }
       }
@@ -433,7 +433,7 @@ std::optional<lsp::CompletionItem> ResolveCompletionItem(const lsp::CompletionIt
                             .start = conv::ToLSPPosition(loc),
                             .end = conv::ToLSPPosition(loc),
                         },
-                    .newText = lib::FormatStringToArena(d.arena, "\nimport from {} all;\n", def.module),
+                    .newText = lib::ArenaFmt(d.arena, "\nimport from {} all;\n", def.module),
                 },
             }};
           },

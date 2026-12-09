@@ -32,7 +32,7 @@ void Check(RuleContext& ctx, const ast::Node* n) {
   }
 
   if (argtype.restriction == core::checker::TemplateRestrictionKind::kNone) [[unlikely]] {
-    ctx.Report(m->fun->nrange, lib::FormatStringToArena(ctx.Arena(), "{}'s argument is already a value", callee),
+    ctx.Report(m->fun->nrange, lib::ArenaFmt(ctx.Arena(), "{}'s argument is already a value", callee),
                ProblemFlags::kUnnecessary);
   }
 }

@@ -51,7 +51,7 @@ void CollectModuleDiagnostics(const core::SourceFile& file, const lint::Linter& 
         .range = conv::ToLSPRange(import.declaration->parent->nrange, file.ast),
         .severity = lsp::DiagnosticSeverity::kError,
         .source = "vanadium",
-        .message = lib::FormatStringToArena(arena, "module '{}' not found", import_name),
+        .message = lib::ArenaFmt(arena, "module '{}' not found", import_name),
     });
   }
 
@@ -61,7 +61,7 @@ void CollectModuleDiagnostics(const core::SourceFile& file, const lint::Linter& 
         .range = conv::ToLSPRange(ident->nrange, file.ast),
         .severity = lsp::DiagnosticSeverity::kError,
         .source = "vanadium",
-        .message = lib::FormatStringToArena(arena, "use of unknown symbol '{}'", ident->On(file.ast.src)),
+        .message = lib::ArenaFmt(arena, "use of unknown symbol '{}'", ident->On(file.ast.src)),
         .data = {{
             {codeAction::kPayloadKeyUnresolved, 1},  // TODO: replace with bitmask when there will be more options
         }},

@@ -112,7 +112,7 @@ void ComputeInlayHints(const core::SourceFile& file, const ast::Node* n, core::c
   const auto add_parameter_inlay_hint = [&](const ast::pos_t pos, std::string_view name) {
     out.emplace_back(lsp::InlayHint{
         .position = conv::ToLSPPosition(file.ast.lines.Translate(pos)),
-        .label = lib::FormatStringToArena(arena, "{} := ", name),
+        .label = lib::ArenaFmt(arena, "{} := ", name),
         .kind = lsp::InlayHintKind::kParameter,
         .data = InlayHintPayload::AsJson({
             .path = file.path,

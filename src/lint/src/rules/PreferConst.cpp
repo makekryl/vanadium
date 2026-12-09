@@ -91,7 +91,7 @@ struct ScopeChecker {
       }
       const auto& name = sym.GetName();
       if (!mutable_vars.contains(name)) {
-        ctx.Report(sym.Declaration()->nrange, lib::FormatStringToArena(ctx.Arena(), "'{}' can be made const", name));
+        ctx.Report(sym.Declaration()->nrange, lib::ArenaFmt(ctx.Arena(), "'{}' can be made const", name));
       } else {
         mutable_vars.erase(name);
       }

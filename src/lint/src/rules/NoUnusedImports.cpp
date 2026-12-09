@@ -71,8 +71,7 @@ void Check(RuleContext& ctx, const ast::Node*) {
       continue;
     }
     const auto* decl = FindImport(*ctx.File().module, import, true).declaration;
-    report_import(decl,
-                  lib::FormatStringToArena(ctx.Arena(), "public imports of imported module '{}' are not used", import));
+    report_import(decl, lib::ArenaFmt(ctx.Arena(), "public imports of imported module '{}' are not used", import));
   }
 }
 }  // namespace

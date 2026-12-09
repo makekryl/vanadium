@@ -83,10 +83,9 @@ struct ScopeChecker {
       }
       const auto& name = sym.GetName();
       if (!used_vars.contains(name)) {
-        ctx.Report(
-            GetVariableNameRange(sym.Declaration()),
-            lib::FormatStringToArena(ctx.Arena(), "{} '{}' is not used", is_argument ? "argument" : "variable", name),
-            ProblemFlags::kUnnecessary);
+        ctx.Report(GetVariableNameRange(sym.Declaration()),
+                   lib::ArenaFmt(ctx.Arena(), "{} '{}' is not used", is_argument ? "argument" : "variable", name),
+                   ProblemFlags::kUnnecessary);
       } else {
         used_vars.erase(name);
       }
