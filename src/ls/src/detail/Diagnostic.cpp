@@ -18,7 +18,6 @@
 
 #include "vanadium/lint/Problem.h"
 #include "vanadium/ls/LanguageServerConv.h"
-#include "vanadium/ls/LanguageServerSession.h"
 #include "vanadium/ls/detail/CodeAction.h"
 
 namespace vanadium::ls::detail {

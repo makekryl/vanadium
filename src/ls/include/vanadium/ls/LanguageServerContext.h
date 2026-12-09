@@ -11,8 +11,7 @@
 #include <vanadium/lib/Metaprogramming.h>
 #include <vanadium/lib/concurrency/ThreadSpecific.h>
 
-#include "LanguageServerSession.h"
-#include "LanguageServerSolution.h"
+#include "vanadium/ls/LanguageServerSolution.h"
 
 // A lot of stuff here is wrapped in unique_ptr to reduce build times
 // by preventing the leakage of a lot of headers to a lot of unrelated TUs
@@ -80,37 +79,29 @@ class LsContext {
 
   //
 
-  auto LockData(mp::Invocable<void, LsSessionRef> auto f) {
+  auto LockData(std::invocable auto&& f) {
     // TODO: lock data, RWmutex with writer preference
-    return f({
-        .solution = *solution,
-        .arena = TemporaryArena(),
-        .tools =
-            {
-                .linter = linter.get(),
-                .fmt_opts = fmt_opts.get(),
-            },
-    });
+    return f();
   }
 
   template <IsDocumentBoundParams Params, typename F,
-            typename Result = std::invoke_result_t<F, const Params&, const core::SourceFile&, LsSessionRef>>
+            typename Result = std::invoke_result_t<F, const core::SourceFile&>>
     requires(!std::is_void_v<Result>)
   std::optional<Result> WithFile(const Params& params, F&& f) {
-    return LockData([&](LsSessionRef&& d) -> std::optional<Result> {
+    return LockData([&] -> std::optional<Result> {
       if (const auto* file = ResolveSourceFile(params.textDocument.uri)) {
         // VLS_INFO("LOCK :: {}#'{}'", project.Name(), file->path);
-        return f(params, *file, std::move(d));
+        return f(*file);
       }
       return std::nullopt;
     });
   }
 
   template <IsDocumentBoundParams Params>
-  void WithFile(const Params& params, mp::Consumer<const Params&, const core::SourceFile&, LsSessionRef> auto&& f) {
+  void WithFile(const Params& params, mp::Consumer<const core::SourceFile&> auto&& f) {
     struct Stub {};
-    WithFile(params, [&](const Params& p, const core::SourceFile& file, LsSessionRef&& d) {
-      f(p, file, std::move(d));
+    WithFile(params, [&](const core::SourceFile& file) {
+      f(file);
       return Stub{};
     });
   }

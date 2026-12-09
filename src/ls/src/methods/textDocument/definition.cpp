@@ -5,13 +5,15 @@
 #include <vanadium/ast/ASTNodes.h>
 #include <vanadium/ast/ASTTypes.h>
 #include <vanadium/ast/utils/ASTUtils.h>
+#include <vanadium/core/Program.h>
 #include <vanadium/core/Semantic.h>
+#include <vanadium/lib/Arena.h>
+#include <vanadium/tooling/Solution.h>
 
 #include "vanadium/ls/LanguageServerContext.h"
 #include "vanadium/ls/LanguageServerConv.h"
 #include "vanadium/ls/LanguageServerLogger.h"
 #include "vanadium/ls/LanguageServerMethods.h"
-#include "vanadium/ls/LanguageServerSession.h"
 #include "vanadium/ls/LsMethodImpl.h"
 
 VLS_METHOD_REGISTRATOR(textDocument::definition)
@@ -20,7 +22,7 @@ namespace vanadium::ls {
 
 namespace {
 lsp::DefinitionResult ProvideDefinition(const lsp::DefinitionParams& params, const core::SourceFile& file,
-                                        LsSessionRef d) {
+                                        const tooling::Solution& solution, lib::Arena& arena) {
   const auto symres = detail::FindSymbol(&file, params.position);
   if (!symres) {
     return nullptr;
@@ -36,7 +38,7 @@ lsp::DefinitionResult ProvideDefinition(const lsp::DefinitionParams& params, con
       return nullptr;
     }
     return lsp::Location{
-        .uri = d.arena.Take(PathToFileUri(d.solution, module->sf->path)),
+        .uri = arena.Take(PathToFileUri(solution, module->sf->path)),
         .range = {},
     };
   }
@@ -48,12 +50,12 @@ lsp::DefinitionResult ProvideDefinition(const lsp::DefinitionParams& params, con
   if (const auto& provenance = provider_file->ast.GetProvenance(decl); provenance) {
     const auto& terminal_ep = provenance->front();
     return lsp::Location{
-        .uri = d.arena.Take(PathToFileUri(d.solution, terminal_ep.SourceFile()->path)),
+        .uri = arena.Take(PathToFileUri(solution, terminal_ep.SourceFile()->path)),
         .range = conv::ToLSPRange(terminal_ep.range, terminal_ep.SourceFile()->ast),
     };
   }
 
-  const auto& uri = d.arena.Take(PathToFileUri(d.solution, provider_file->path));
+  const auto& uri = arena.Take(PathToFileUri(solution, provider_file->path));
   return lsp::Location{
       .uri = uri,
       .range = conv::ToLSPRange(detail::GetReadableDefinition(decl)->nrange, provider_file->ast),
@@ -63,6 +65,11 @@ lsp::DefinitionResult ProvideDefinition(const lsp::DefinitionParams& params, con
 
 rpc::ExpectedResult<lsp::DefinitionResult> methods::textDocument::definition::invoke(
     LsContext& ctx, const lsp::DefinitionParams& params) {
-  return ctx.WithFile(params, ProvideDefinition).value_or(nullptr);
+  return ctx
+      .WithFile(params,
+                [&](const core::SourceFile& file) {
+                  return ProvideDefinition(params, file, *ctx.solution, ctx.TemporaryArena());
+                })
+      .value_or(nullptr);
 }
 }  // namespace vanadium::ls

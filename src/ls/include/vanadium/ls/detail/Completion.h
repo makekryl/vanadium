@@ -4,16 +4,15 @@
 
 #include <vanadium/core/Program.h>
 #include <vanadium/core/Semantic.h>
-
-#include "vanadium/ls/LanguageServerSession.h"
+#include <vanadium/tooling/Solution.h>
 
 namespace vanadium::ls {
 namespace detail {
 
 [[nodiscard]] lsp::CompletionList CollectCompletions(const lsp::CompletionParams&, const core::SourceFile&,
-                                                     LsSessionRef);
+                                                     lib::Arena&);
 [[nodiscard]] std::optional<lsp::CompletionItem> ResolveCompletionItem(const lsp::CompletionItem& original_completion,
-                                                                       LsSessionRef);
+                                                                       const tooling::Solution&, lib::Arena&);
 
 }  // namespace detail
 }  // namespace vanadium::ls

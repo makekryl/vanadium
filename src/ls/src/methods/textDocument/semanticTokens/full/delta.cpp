@@ -14,7 +14,7 @@ rpc::ExpectedResult<lsp::SemanticTokensDeltaResult> methods::textDocument::seman
     LsContext& ctx, const lsp::SemanticTokensDeltaParams& params) {
   return ctx
       .WithFile(params,
-                [&](const auto&, const core::SourceFile& file, LsSessionRef) -> lsp::SemanticTokensDeltaResult {
+                [&](const core::SourceFile& file) -> lsp::SemanticTokensDeltaResult {
                   auto new_tokens = detail::CollectSemanticTokens(file);
                   auto result = ctx.semantic_tokens->ComputeDelta(file, params.previousResultId, std::move(new_tokens));
                   if (result) {

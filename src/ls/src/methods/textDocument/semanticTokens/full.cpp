@@ -14,7 +14,7 @@ rpc::ExpectedResult<lsp::SemanticTokensResult> methods::textDocument::semanticTo
     LsContext& ctx, const lsp::SemanticTokensParams& params) {
   return ctx
       .WithFile(params,
-                [&](const auto&, const core::SourceFile& file, LsSessionRef) {
+                [&](const core::SourceFile& file) {
                   auto tokens = detail::CollectSemanticTokens(file);
                   return lsp::SemanticTokensResult{ctx.semantic_tokens->StoreFull(file, std::move(tokens))};
                 })

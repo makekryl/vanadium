@@ -14,7 +14,7 @@ rpc::ExpectedResult<lsp::SemanticTokensRangeResult> methods::textDocument::seman
     LsContext& ctx, const lsp::SemanticTokensRangeParams& params) {
   return ctx
       .WithFile(params,
-                [&](const auto&, const core::SourceFile& file, LsSessionRef) -> lsp::SemanticTokensRangeResult {
+                [&](const core::SourceFile& file) -> lsp::SemanticTokensRangeResult {
                   auto& tokens = ctx.TemporaryArena().Take(
                       detail::CollectSemanticTokens(file, conv::FromLSPRange(params.range, file.ast)));
                   return lsp::SemanticTokens{.data = tokens};

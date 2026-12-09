@@ -4,6 +4,7 @@
 
 #include <vanadium/ast/utils/ASTUtils.h>
 #include <vanadium/core/Program.h>
+#include <vanadium/lib/Arena.h>
 #include <vanadium/lib/ArenaString.h>
 #include <vanadium/lib/FunctionRef.h>
 #include <vanadium/lib/Metaprogramming.h>
@@ -14,7 +15,7 @@
 namespace vanadium::ls::actions {
 
 void LintAutofix::ResolveDiagnostic(std::vector<lsp::CodeAction>& result, const lsp::CodeActionParams& params,
-                                    const lsp::Diagnostic& diag, const core::SourceFile& file, LsSessionRef&) {
+                                    const lsp::Diagnostic& diag, const core::SourceFile& file, lib::Arena&) {
   if (!diag.data || !diag.data->is_object()) {
     return;
   }

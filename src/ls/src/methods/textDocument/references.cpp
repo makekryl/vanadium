@@ -9,11 +9,11 @@
 #include <vanadium/ast/ASTNodes.h>
 #include <vanadium/core/Program.h>
 #include <vanadium/core/Semantic.h>
+#include <vanadium/tooling/Solution.h>
 
 #include "vanadium/ls/LanguageServerContext.h"
 #include "vanadium/ls/LanguageServerConv.h"
 #include "vanadium/ls/LanguageServerMethods.h"
-#include "vanadium/ls/LanguageServerSession.h"
 #include "vanadium/ls/LsMethodImpl.h"
 #include "vanadium/ls/detail/Definition.h"
 
@@ -27,13 +27,13 @@ namespace vanadium::ls {
 
 namespace {
 lsp::ReferencesResult CollectReferences(const lsp::ReferenceParams& params, const core::SourceFile& file,
-                                        LsSessionRef d) {
+                                        const tooling::Solution& solution, lib::Arena& arena) {
   const auto symres = detail::FindSymbol(&file, params.position);
   if (!symres) {
     return {};
   }
 
-  auto& file_uri_map = *d.arena.Alloc<std::unordered_map<const core::SourceFile*, std::string>>();
+  auto& file_uri_map = *arena.Alloc<std::unordered_map<const core::SourceFile*, std::string>>();
 
   std::vector<lsp::Location> refs;
   detail::VisitReferences(&file, *symres,
@@ -44,7 +44,7 @@ lsp::ReferencesResult CollectReferences(const lsp::ReferenceParams& params, cons
                           [&](const core::SourceFile* sf, const ast::Node* m) {
                             auto [it, inserted] = file_uri_map.try_emplace(sf);
                             if (inserted) {
-                              it->second = PathToFileUri(d.solution, sf->path);
+                              it->second = PathToFileUri(solution, sf->path);
                             }
                             refs.emplace_back(lsp::Location{
                                 .uri = it->second,
@@ -58,7 +58,12 @@ lsp::ReferencesResult CollectReferences(const lsp::ReferenceParams& params, cons
 
 rpc::ExpectedResult<lsp::ReferencesResult> methods::textDocument::references::invoke(
     LsContext& ctx, const lsp::ReferenceParams& params) {
-  return ctx.WithFile(params, CollectReferences).value_or(nullptr);
+  return ctx
+      .WithFile(params,
+                [&](const core::SourceFile& file) {
+                  return CollectReferences(params, file, *ctx.solution, ctx.TemporaryArena());
+                })
+      .value_or(nullptr);
 }
 
 }  // namespace vanadium::ls

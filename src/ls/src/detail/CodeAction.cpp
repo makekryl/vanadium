@@ -31,7 +31,7 @@ using Actions = mp::Typelist<         //
     >;
 
 lsp::CodeActionResult ProvideCodeActions(const lsp::CodeActionParams& params, const core::SourceFile& file,
-                                         LsSessionRef d) {
+                                         lib::Arena& arena) {
   std::vector<lsp::CodeAction> result;
   for (const auto& diag : params.context.diagnostics) {
     if (diag.data) {
@@ -39,7 +39,7 @@ lsp::CodeActionResult ProvideCodeActions(const lsp::CodeActionParams& params, co
     }
     Actions::Apply([&]<typename A>() {
       if constexpr (actions::CanResolveDiagnostic<A>) {
-        A::ResolveDiagnostic(result, params, diag, file, d);
+        A::ResolveDiagnostic(result, params, diag, file, arena);
       }
     });
   }

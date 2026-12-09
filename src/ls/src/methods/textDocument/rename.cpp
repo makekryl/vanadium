@@ -9,7 +9,6 @@
 #include "vanadium/ls/LanguageServerContext.h"
 #include "vanadium/ls/LanguageServerConv.h"
 #include "vanadium/ls/LanguageServerMethods.h"
-#include "vanadium/ls/LanguageServerSession.h"
 #include "vanadium/ls/LsMethodImpl.h"
 #include "vanadium/ls/detail/Definition.h"
 
@@ -18,7 +17,7 @@ VLS_METHOD_REGISTRATOR(textDocument::rename)
 namespace vanadium::ls {
 
 namespace {
-lsp::RenameResult ProvideRename(const lsp::RenameParams& params, const core::SourceFile& file, LsSessionRef) {
+lsp::RenameResult ProvideRename(const lsp::RenameParams& params, const core::SourceFile& file) {
   const auto symres = detail::FindSymbol(&file, params.position);
   if (!symres || !symres->scope || symres->node->nkind != ast::NodeKind::Ident) {
     return nullptr;
@@ -53,6 +52,11 @@ lsp::RenameResult ProvideRename(const lsp::RenameParams& params, const core::Sou
 
 rpc::ExpectedResult<lsp::RenameResult> methods::textDocument::rename::invoke(LsContext& ctx,
                                                                              const lsp::RenameParams& params) {
-  return ctx.WithFile(params, ProvideRename).value_or(nullptr);
+  return ctx
+      .WithFile(params,
+                [&](const core::SourceFile& file) {
+                  return ProvideRename(params, file);
+                })
+      .value_or(nullptr);
 }
 }  // namespace vanadium::ls

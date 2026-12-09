@@ -9,7 +9,6 @@
 #include "vanadium/ls/LanguageServerContext.h"
 #include "vanadium/ls/LanguageServerConv.h"
 #include "vanadium/ls/LanguageServerMethods.h"
-#include "vanadium/ls/LanguageServerSession.h"
 #include "vanadium/ls/LsMethodImpl.h"
 #include "vanadium/ls/detail/References.h"
 
@@ -17,8 +16,8 @@ VLS_METHOD_REGISTRATOR(textDocument::documentHighlight)
 
 namespace vanadium::ls {
 namespace {
-lsp::DocumentHighlightResults ProvideHighlight(const lsp::DocumentHighlightParams& params, const core::SourceFile& file,
-                                               LsSessionRef) {
+lsp::DocumentHighlightResults ProvideHighlight(const lsp::DocumentHighlightParams& params,
+                                               const core::SourceFile& file) {
   const auto symres = detail::FindSymbol(&file, params.position);
   if (!symres) {
     return {};
@@ -46,6 +45,11 @@ lsp::DocumentHighlightResults ProvideHighlight(const lsp::DocumentHighlightParam
 
 rpc::ExpectedResult<lsp::DocumentHighlightResults> methods::textDocument::documentHighlight::invoke(
     LsContext& ctx, const lsp::DocumentHighlightParams& params) {
-  return ctx.WithFile(params, ProvideHighlight).value_or(nullptr);
+  return ctx
+      .WithFile(params,
+                [&](const core::SourceFile& file) {
+                  return ProvideHighlight(params, file);
+                })
+      .value_or(nullptr);
 }
 }  // namespace vanadium::ls

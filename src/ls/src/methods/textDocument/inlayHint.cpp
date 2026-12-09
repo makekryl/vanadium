@@ -15,7 +15,7 @@ rpc::ExpectedResult<lsp::InlayHintResult> methods::textDocument::inlayHint::invo
                                                                                    const lsp::InlayHintParams& params) {
   return ctx
       .WithFile(params,
-                [&](const lsp::InlayHintParams&, const core::SourceFile& file, LsSessionRef) {
+                [&](const core::SourceFile& file) {
                   return detail::CollectInlayHints(params, file, ctx.TemporaryArena());
                 })
       .transform([](auto v) -> lsp::InlayHintResult {

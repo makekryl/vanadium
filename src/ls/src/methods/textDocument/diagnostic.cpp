@@ -6,7 +6,6 @@
 
 #include "vanadium/ls/LanguageServerContext.h"
 #include "vanadium/ls/LanguageServerMethods.h"
-#include "vanadium/ls/LanguageServerSession.h"
 #include "vanadium/ls/LsMethodImpl.h"
 
 VLS_METHOD_REGISTRATOR(textDocument::diagnostic)
@@ -16,7 +15,7 @@ rpc::ExpectedResult<lsp::DocumentDiagnosticReport> methods::textDocument::diagno
     LsContext& ctx, const lsp::DocumentDiagnosticParams& params) {
   return ctx
       .WithFile(params,
-                [&](const auto&, const core::SourceFile& file, LsSessionRef) {
+                [&](const core::SourceFile& file) {
                   return lsp::RelatedFullDocumentDiagnosticReport{
                       .kind = "full",
                       .items = detail::CollectDiagnostics(file, ctx.linter.get(), ctx.TemporaryArena()),

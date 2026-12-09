@@ -33,7 +33,7 @@ void LookupMissingImport(const core::Program& program, std::string_view symbol_n
 
 void UnresolvedSymbolLookup::ResolveDiagnostic(std::vector<lsp::CodeAction>& result,
                                                const lsp::CodeActionParams& params, const lsp::Diagnostic& diag,
-                                               const core::SourceFile& file, LsSessionRef& d) {
+                                               const core::SourceFile& file, lib::Arena& arena) {
   if (!diag.data || !diag.data->is_object() || !diag.data->contains(detail::codeAction::kPayloadKeyUnresolved)) {
     return;
   }
@@ -47,7 +47,7 @@ void UnresolvedSymbolLookup::ResolveDiagnostic(std::vector<lsp::CodeAction>& res
   const lsp::Range insertion_range{.start = conv::ToLSPPosition(loc), .end = conv::ToLSPPosition(loc)};
   actions::LookupMissingImport(*file.program, symbol_name, [&](const core::ModuleDescriptor& candidate) {
     result.emplace_back(lsp::CodeAction{
-        .title = lib::ArenaFmt(d.arena, "import module '{}' for symbol '{}'", candidate.name, symbol_name),
+        .title = lib::ArenaFmt(arena, "import module '{}' for symbol '{}'", candidate.name, symbol_name),
         .kind = lsp::CodeActionKind::kQuickFix,
         .isPreferred = true,
         .edit =
@@ -56,7 +56,7 @@ void UnresolvedSymbolLookup::ResolveDiagnostic(std::vector<lsp::CodeAction>& res
                     params.textDocument.uri,
                     {lsp::TextEdit{
                         .range = insertion_range,
-                        .newText = lib::ArenaFmt(d.arena, "\nimport from {} all;", candidate.name),
+                        .newText = lib::ArenaFmt(arena, "\nimport from {} all;", candidate.name),
                     }},
                 }}},
             },

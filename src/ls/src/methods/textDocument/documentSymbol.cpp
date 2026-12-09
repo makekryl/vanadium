@@ -12,11 +12,11 @@
 #include <vanadium/core/Program.h>
 #include <vanadium/core/Semantic.h>
 #include <vanadium/core/TypeChecker.h>
+#include <vanadium/lib/Arena.h>
 
 #include "vanadium/ls/LanguageServerContext.h"
 #include "vanadium/ls/LanguageServerConv.h"
 #include "vanadium/ls/LanguageServerMethods.h"
-#include "vanadium/ls/LanguageServerSession.h"
 #include "vanadium/ls/LsMethodImpl.h"
 
 VLS_METHOD_REGISTRATOR(textDocument::documentSymbol)
@@ -29,19 +29,19 @@ void DumpParams(const core::SourceFile& file, const ast::nodes::FormalPars* para
     return;
   }
 
-  buf += "(";
+  buf += '(';
 
   const auto last_idx = std::ssize(params->list) - 1;
   for (const auto [idx, param] : params->list | std::views::enumerate) {
     if (param->restriction) {
       buf += file.Text(param->restriction);
-      buf += " ";
+      buf += ' ';
     }
 
     buf += file.Text(param->type);
 
     if (param->name) {
-      buf += " ";
+      buf += ' ';
       buf += file.Text(*param->name);
     }
 
@@ -52,10 +52,11 @@ void DumpParams(const core::SourceFile& file, const ast::nodes::FormalPars* para
     }
   }
 
-  buf += ")";
+  buf += ')';
 }
 
-lsp::DocumentSybmolResult GatherResult(const lsp::DocumentSymbolParams&, const core::SourceFile& file, LsSessionRef d) {
+lsp::DocumentSybmolResult GatherResult(const lsp::DocumentSymbolParams&, const core::SourceFile& file,
+                                       lib::Arena& arena) {
   const auto lit = [&](const std::optional<ast::nodes::Ident>& ident) -> std::string_view {
     if (!ident) {
       return "<empty>";
@@ -68,21 +69,21 @@ lsp::DocumentSybmolResult GatherResult(const lsp::DocumentSymbolParams&, const c
 
   std::vector<lsp::DocumentSymbol> result;
 
-  std::stack<std::vector<lsp::DocumentSymbol>*> hierarchy;
-  hierarchy.emplace(&result);
+  std::vector<std::vector<lsp::DocumentSymbol>*> hierarchy;
+  hierarchy.push_back(&result);
 
   const auto push = [&](lsp::DocumentSymbol&& symbol) -> lsp::DocumentSymbol& {
     symbol.selectionRange = symbol.range;
-    return hierarchy.top()->emplace_back(std::move(symbol));
+    return hierarchy.back()->emplace_back(std::move(symbol));
   };
 
   const auto subtree = [&](lsp::DocumentSymbol&& symbol, std::invocable auto f) {
     auto& children_opt = push(std::move(symbol)).children;
     children_opt.emplace();
 
-    hierarchy.emplace(std::addressof(*children_opt));
+    hierarchy.push_back(std::addressof(*children_opt));
     f();
-    hierarchy.pop();
+    hierarchy.pop_back();
   };
 
   bool inside_class{false};
@@ -104,7 +105,7 @@ lsp::DocumentSybmolResult GatherResult(const lsp::DocumentSymbolParams&, const c
       case ast::NodeKind::FuncDecl: {
         const auto* m = n->As<ast::nodes::FuncDecl>();
 
-        auto& detail = *d.arena.Alloc<std::string>();
+        auto& detail = *arena.Alloc<std::string>();
         if (m->params) {
           detail.reserve(32 * m->params->list.size());
         }
@@ -113,7 +114,7 @@ lsp::DocumentSybmolResult GatherResult(const lsp::DocumentSymbolParams&, const c
           detail += file.Text(m->kind.range);
         } else if (m->ret) {
           detail += nlit(m->ret);
-          detail += " ";
+          detail += ' ';
         }
         if (m->params) {
           DumpParams(file, m->params, detail);
@@ -150,13 +151,13 @@ lsp::DocumentSybmolResult GatherResult(const lsp::DocumentSymbolParams&, const c
       case ast::NodeKind::TemplateDecl: {
         const auto* m = n->As<ast::nodes::TemplateDecl>();
 
-        auto& detail = *d.arena.Alloc<std::string>();
+        auto& detail = *arena.Alloc<std::string>();
         if (m->params) {
           detail.reserve(32 * m->params->list.size());
         }
 
         detail += nlit(m->type);
-        detail += " ";
+        detail += ' ';
         if (m->params) {
           DumpParams(file, m->params, detail);
         }
@@ -240,7 +241,7 @@ lsp::DocumentSybmolResult GatherResult(const lsp::DocumentSymbolParams&, const c
       case ast::NodeKind::ValueDecl: {
         const auto* m = n->As<ast::nodes::ValueDecl>();
 
-        auto& detail = *d.arena.Alloc<std::string>();
+        auto& detail = *arena.Alloc<std::string>();
         if (m->kind) {
           detail += file.Text(m->kind->range);
           detail += " ";
@@ -316,7 +317,7 @@ lsp::DocumentSybmolResult GatherResult(const lsp::DocumentSymbolParams&, const c
 
         std::string_view detail = "constructor";
         if (m->params) {
-          auto& detail_buf = *d.arena.Alloc<std::string>();
+          auto& detail_buf = *arena.Alloc<std::string>();
           detail_buf.reserve(32 * m->params->list.size());
           detail_buf += "constructor ";
           DumpParams(file, m->params, detail_buf);
@@ -347,6 +348,11 @@ lsp::DocumentSybmolResult GatherResult(const lsp::DocumentSymbolParams&, const c
 
 rpc::ExpectedResult<lsp::DocumentSybmolResult> methods::textDocument::documentSymbol::invoke(
     LsContext& ctx, const lsp::DocumentSymbolParams& params) {
-  return ctx.WithFile(params, GatherResult).value_or(nullptr);
+  return ctx
+      .WithFile(params,
+                [&](const core::SourceFile& file) {
+                  return GatherResult(params, file, ctx.TemporaryArena());
+                })
+      .value_or(nullptr);
 }
 }  // namespace vanadium::ls

@@ -12,7 +12,6 @@
 #include "vanadium/ls/LanguageServerContext.h"
 #include "vanadium/ls/LanguageServerConv.h"
 #include "vanadium/ls/LanguageServerMethods.h"
-#include "vanadium/ls/LanguageServerSession.h"
 #include "vanadium/ls/LsMethodImpl.h"
 #include "vanadium/ls/detail/Diagnostic.h"
 
@@ -20,7 +19,7 @@ VLS_METHOD_REGISTRATOR(textDocument::didChange)
 
 namespace vanadium::ls {
 void methods::textDocument::didChange::invoke(LsContext& ctx, const lsp::DidChangeTextDocumentParams& params) {
-  ctx.WithFile(params, [&](const auto&, const core::SourceFile& file, LsSessionRef) {
+  ctx.WithFile(params, [&](const core::SourceFile& file) {
     ctx.file_versions[file.path] = params.textDocument.version;
 
     const auto read_file = [&](std::string_view, std::string& srcbuf) -> void {

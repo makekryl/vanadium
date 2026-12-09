@@ -18,7 +18,6 @@
 
 #include "vanadium/ls/LanguageServerContext.h"
 #include "vanadium/ls/LanguageServerMethods.h"
-#include "vanadium/ls/LanguageServerSession.h"
 #include "vanadium/ls/LsMethodImpl.h"
 
 VLS_METHOD_REGISTRATOR(vanadiumd::buildImportTree)
@@ -44,7 +43,7 @@ bool VisitAllImports(core::Program* program, const core::ModuleDescriptor& modul
   return true;
 }
 
-std::string BuildImportTree(const lsp::TextDocumentIdentifierContainer&, const core::SourceFile& file, LsSessionRef) {
+std::string BuildImportTree(const core::SourceFile& file) {
   std::string buf;
 
   buf += file.module->name;

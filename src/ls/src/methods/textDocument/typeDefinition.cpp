@@ -9,11 +9,12 @@
 #include <vanadium/core/Semantic.h>
 #include <vanadium/core/TypeChecker.h>
 #include <vanadium/core/utils/SemanticUtils.h>
+#include <vanadium/lib/Arena.h>
+#include <vanadium/tooling/Solution.h>
 
 #include "vanadium/ls/LanguageServerContext.h"
 #include "vanadium/ls/LanguageServerConv.h"
 #include "vanadium/ls/LanguageServerMethods.h"
-#include "vanadium/ls/LanguageServerSession.h"
 #include "vanadium/ls/LsMethodImpl.h"
 #include "vanadium/ls/detail/Definition.h"
 
@@ -23,7 +24,7 @@ namespace vanadium::ls {
 
 namespace {
 lsp::TypeDefinitionResult ProvideTypeDefinition(const lsp::TypeDefinitionParams& params, const core::SourceFile& file,
-                                                LsSessionRef d) {
+                                                const tooling::Solution& solution, lib::Arena& arena) {
   const auto symres = detail::FindSymbol(&file, params.position);
   if (!symres) {
     return nullptr;
@@ -45,7 +46,7 @@ lsp::TypeDefinitionResult ProvideTypeDefinition(const lsp::TypeDefinitionParams&
   const auto* type_file = ast::utils::SourceFileOf(type_decl);
 
   return lsp::Location{
-      .uri = d.arena.Take(PathToFileUri(d.solution, type_file->path)),
+      .uri = arena.Take(PathToFileUri(solution, type_file->path)),
       .range = conv::ToLSPRange(type_decl->nrange, type_file->ast),
   };
 }
@@ -53,6 +54,11 @@ lsp::TypeDefinitionResult ProvideTypeDefinition(const lsp::TypeDefinitionParams&
 
 rpc::ExpectedResult<lsp::TypeDefinitionResult> methods::textDocument::typeDefinition::invoke(
     LsContext& ctx, const lsp::TypeDefinitionParams& params) {
-  return ctx.WithFile(params, ProvideTypeDefinition).value_or(nullptr);
+  return ctx
+      .WithFile(params,
+                [&](const core::SourceFile& file) {
+                  return ProvideTypeDefinition(params, file, *ctx.solution, ctx.TemporaryArena());
+                })
+      .value_or(nullptr);
 }
 }  // namespace vanadium::ls

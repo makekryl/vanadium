@@ -11,7 +11,6 @@
 #include "vanadium/ls/LanguageServerContext.h"
 #include "vanadium/ls/LanguageServerLogger.h"
 #include "vanadium/ls/LanguageServerMethods.h"
-#include "vanadium/ls/LanguageServerSession.h"
 #include "vanadium/ls/LsMethodImpl.h"
 #include "vanadium/ls/aux/ProgramSorter.h"
 
@@ -61,7 +60,7 @@ enum class ProgramFileAction : std::uint8_t {
 }  // namespace
 
 void methods::workspace::didChangeWatchedFiles::invoke(LsContext& ctx, const lsp::DidChangeWatchedFilesParams& params) {
-  ctx.LockData([&](LsSessionRef) {
+  ctx.LockData([&] {
     std::unordered_map<core::Program*, std::vector<std::pair<ProgramFileAction, std::string>>> affected;
     for (const auto& change : params.changes) {
       if (auto result = ResolveChange(ctx, change)) {

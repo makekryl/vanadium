@@ -5,8 +5,6 @@
 #include <vanadium/core/Program.h>
 #include <vanadium/lib/FunctionRef.h>
 
-#include "vanadium/ls/LanguageServerSession.h"
-
 namespace vanadium::ls::actions {
 
 template <typename T>
@@ -17,7 +15,7 @@ concept CanResolveDiagnostic = requires {
         std::declval<const lsp::CodeActionParams&>(),   //
         std::declval<const lsp::Diagnostic&>(),         //
         std::declval<const core::SourceFile&>(),        //
-        std::declval<LsSessionRef&>()                   //
+        std::declval<lib::Arena&>()                     //
     )
   } -> std::same_as<void>;
 };

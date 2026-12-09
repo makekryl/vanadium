@@ -12,12 +12,13 @@
 #include <vanadium/ast/utils/Formatters.h>
 #include <vanadium/core/Program.h>
 #include <vanadium/core/Semantic.h>
+#include <vanadium/lib/Arena.h>
 #include <vanadium/lib/ArenaString.h>
+#include <vanadium/tooling/Solution.h>
 
 #include "vanadium/ls/LanguageServerContext.h"
 #include "vanadium/ls/LanguageServerConv.h"
 #include "vanadium/ls/LanguageServerMethods.h"
-#include "vanadium/ls/LanguageServerSession.h"
 #include "vanadium/ls/LsMethodImpl.h"
 #include "vanadium/ls/aux/ImportInspector.h"
 #include "vanadium/ls/detail/Definition.h"
@@ -160,7 +161,8 @@ bool WriteAttachedComment(std::back_insert_iterator<std::string> w, const ast::A
   return true;
 }
 
-lsp::HoverResult ProvideHover(const lsp::HoverParams& params, const core::SourceFile& file, LsSessionRef d) {
+lsp::HoverResult ProvideHover(const lsp::HoverParams& params, const core::SourceFile& file,
+                              const tooling::Solution& solution, lib::Arena& arena) {
   const auto symres = detail::FindSymbol(&file, params.position);
   if (!symres) {
     return nullptr;
@@ -185,7 +187,7 @@ lsp::HoverResult ProvideHover(const lsp::HoverParams& params, const core::Source
         const auto source_loc = conv::ToLSPPosition(provider_file->ast.lines.Translate(decl->nrange.begin));
         bld.WithWriter([&](auto w) {
           std::format_to(w, "[module {}]({}#L{}C{})", provider_file->module->name,
-                         PathToFileUri(d.solution, provider_file->path), source_loc.line + 1, source_loc.character);
+                         PathToFileUri(solution, provider_file->path), source_loc.line + 1, source_loc.character);
         });
       }
     }
@@ -377,7 +379,7 @@ lsp::HoverResult ProvideHover(const lsp::HoverParams& params, const core::Source
       std::string fh;
       builder.WriteHeader("field", [&] -> std::string_view {
         if (m->parent->nkind == ast::NodeKind::StructTypeDecl) {
-          return fh = lib::ArenaFmt(d.arena, "{}::{}",
+          return fh = lib::ArenaFmt(arena, "{}::{}",
                                     provider_file->ast.Text(*m->parent->As<ast::nodes::StructTypeDecl>()->name),
                                     provider_file->ast.Text(*m->name));
         }
@@ -397,7 +399,7 @@ lsp::HoverResult ProvideHover(const lsp::HoverParams& params, const core::Source
           const auto ep_loc = conv::ToLSPPosition(ep_file->ast.lines.Translate(ep.range.begin));
           builder.WithWriter([&](auto w) {
             std::format_to(w, "_Expanded from [{}:{}]({}#L{}C{})_", ep_file->module->name, ep_loc.line,
-                           PathToFileUri(d.solution, ep_file->path), ep_loc.line + 1, ep_loc.character);
+                           PathToFileUri(solution, ep_file->path), ep_loc.line + 1, ep_loc.character);
             if (idx != last_idx) [[likely]] {
               std::format_to(w, "\\");
             }
@@ -482,12 +484,12 @@ lsp::HoverResult ProvideHover(const lsp::HoverParams& params, const core::Source
             break;
           }
           case ast::NodeKind::EnumSpec: {
-            auto& buf = *d.arena.Alloc<std::string>();
+            auto& buf = *arena.Alloc<std::string>();
             for (const auto* pn = parent->parent; pn->nkind == ast::NodeKind::Field;) {
-              buf = lib::ArenaFmt(d.arena, "{}.{}", provider_file->Text(*pn->As<ast::nodes::Field>()->name), buf);
+              buf = lib::ArenaFmt(arena, "{}.{}", provider_file->Text(*pn->As<ast::nodes::Field>()->name), buf);
 
               if (pn->parent->nkind == ast::NodeKind::StructTypeDecl) {
-                buf = lib::ArenaFmt(d.arena, "{}.{}",
+                buf = lib::ArenaFmt(arena, "{}.{}",
                                     provider_file->Text(*pn->parent->As<ast::nodes::StructTypeDecl>()->name), buf);
               }
 
@@ -508,7 +510,7 @@ lsp::HoverResult ProvideHover(const lsp::HoverParams& params, const core::Source
 
         break;
       }
-      builder.WriteText(lib::ArenaFmt(d.arena, "TODO: provide hover details for '{}'", decl->nkind));
+      builder.WriteText(lib::ArenaFmt(arena, "TODO: provide hover details for '{}'", decl->nkind));
       break;
   }
 
@@ -516,7 +518,7 @@ lsp::HoverResult ProvideHover(const lsp::HoverParams& params, const core::Source
       .contents =
           lsp::MarkupContent{
               .kind = lsp::MarkupKind::kMarkdown,
-              .value = d.arena.Take(builder.Build()),
+              .value = arena.Take(builder.Build()),
           },
       .range = conv::ToLSPRange(cursor_node->nrange, file.ast),
   };
@@ -525,6 +527,11 @@ lsp::HoverResult ProvideHover(const lsp::HoverParams& params, const core::Source
 
 rpc::ExpectedResult<lsp::HoverResult> methods::textDocument::hover::invoke(LsContext& ctx,
                                                                            const lsp::HoverParams& params) {
-  return ctx.WithFile(params, ProvideHover).value_or(nullptr);
+  return ctx
+      .WithFile(params,
+                [&](const core::SourceFile& file) {
+                  return ProvideHover(params, file, *ctx.solution, ctx.TemporaryArena());
+                })
+      .value_or(nullptr);
 }
 }  // namespace vanadium::ls

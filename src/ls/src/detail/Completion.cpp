@@ -149,7 +149,7 @@ void CollectVisibleSymbols(CompletionContext& ctx, std::string_view order) {
 }  // namespace
 
 lsp::CompletionList CollectCompletions(const lsp::CompletionParams& params, const core::SourceFile& file,
-                                       LsSessionRef d) {
+                                       lib::Arena& arena) {
   if (!file.module) {
     return {};
   }
@@ -170,7 +170,7 @@ lsp::CompletionList CollectCompletions(const lsp::CompletionParams& params, cons
   CompletionContext completion_ctx{
       .scope = scope,
       .items = items,
-      .arena = d.arena,
+      .arena = arena,
   };
 
   const auto mask = file.Text(n);
@@ -232,7 +232,7 @@ lsp::CompletionList CollectCompletions(const lsp::CompletionParams& params, cons
       //     .textEdit =
       //         lsp::TextEdit{
       //             .range = conv::ToLSPRange(n->nrange, file.ast),
-      //             .newText = lib::ArenaFmt(d.arena, "lengthof({})", file.Text(n)),
+      //             .newText = lib::ArenaFmt(arena, "lengthof({})", file.Text(n)),
       //         },
       // });
     } else if (sym->Flags() & core::semantic::SymbolFlags::kImportedModule) {
@@ -268,7 +268,7 @@ lsp::CompletionList CollectCompletions(const lsp::CompletionParams& params, cons
             .label = name,
             .kind = lsp::CompletionItemKind::kProperty,
             .sortText = "0",
-            .insertText = lib::ArenaFmt(d.arena, "{} := ", name),
+            .insertText = lib::ArenaFmt(arena, "{} := ", name),
         });
       }
     } else if (sym->Flags() & core::semantic::SymbolFlags::kList) {
@@ -313,7 +313,7 @@ lsp::CompletionList CollectCompletions(const lsp::CompletionParams& params, cons
               .label = name,
               .kind = lsp::CompletionItemKind::kProperty,
               .sortText = "1",
-              .insertText = lib::ArenaFmt(d.arena, "{} := ", name),
+              .insertText = lib::ArenaFmt(arena, "{} := ", name),
           });
         }
       }
@@ -399,14 +399,14 @@ lsp::CompletionList CollectCompletions(const lsp::CompletionParams& params, cons
 }
 
 std::optional<lsp::CompletionItem> ResolveCompletionItem(const lsp::CompletionItem& original_completion,
-                                                         LsSessionRef d) {
+                                                         const tooling::Solution& solution, lib::Arena& arena) {
   if (!original_completion.data) {
     return std::nullopt;
   }
   const auto payload = glz::read_json<CompletionItemPayload>(*original_completion.data);
 
   const auto* project =
-      d.solution.ProjectOf((std::filesystem::path(d.solution.Directory().base_path) / payload->path).string());
+      solution.ProjectOf((std::filesystem::path(solution.Directory().base_path) / payload->path).string());
   const auto* file = project->program.GetFile(payload->path);
 
   lsp::CompletionItem rendition{original_completion};
@@ -433,7 +433,7 @@ std::optional<lsp::CompletionItem> ResolveCompletionItem(const lsp::CompletionIt
                             .start = conv::ToLSPPosition(loc),
                             .end = conv::ToLSPPosition(loc),
                         },
-                    .newText = lib::ArenaFmt(d.arena, "\nimport from {} all;\n", def.module),
+                    .newText = lib::ArenaFmt(arena, "\nimport from {} all;\n", def.module),
                 },
             }};
           },

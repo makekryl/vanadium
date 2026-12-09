@@ -9,7 +9,6 @@
 #include "vanadium/ls/LanguageServerContext.h"
 #include "vanadium/ls/LanguageServerLogger.h"
 #include "vanadium/ls/LanguageServerMethods.h"
-#include "vanadium/ls/LanguageServerSession.h"
 #include "vanadium/ls/LsMethodImpl.h"
 #include "vanadium/ls/detail/Diagnostic.h"
 
@@ -17,7 +16,7 @@ VLS_METHOD_REGISTRATOR(textDocument::didOpen)
 
 namespace vanadium::ls {
 void methods::textDocument::didOpen::invoke(LsContext& ctx, const lsp::DidOpenTextDocumentParams& params) {
-  ctx.LockData([&](LsSessionRef) {
+  ctx.LockData([&] {
     const auto& resolution = ctx.ResolveFileUri(params.textDocument.uri);
     if (!resolution) {
       VLS_ERROR("File '{}' does not belong to any project", params.textDocument.uri);

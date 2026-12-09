@@ -7,8 +7,6 @@
 #include <vanadium/core/Program.h>
 #include <vanadium/core/Semantic.h>
 
-#include "vanadium/ls/LanguageServerSession.h"
-
 namespace vanadium::ls {
 namespace detail {
 
@@ -18,7 +16,7 @@ const char* const kPayloadKeyAutofix = "a";  // TODO: glz::generic wrapper
 }  // namespace codeAction
 
 [[nodiscard]] lsp::CodeActionResult ProvideCodeActions(const lsp::CodeActionParams&, const core::SourceFile&,
-                                                       LsSessionRef);
+                                                       lib::Arena&);
 
 }  // namespace detail
 }  // namespace vanadium::ls

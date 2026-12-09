@@ -14,11 +14,11 @@
 #include <vanadium/core/Semantic.h>
 #include <vanadium/core/TypeChecker.h>
 #include <vanadium/core/utils/SemanticUtils.h>
+#include <vanadium/lib/Arena.h>
 
 #include "vanadium/ls/LanguageServerContext.h"
 #include "vanadium/ls/LanguageServerConv.h"
 #include "vanadium/ls/LanguageServerMethods.h"
-#include "vanadium/ls/LanguageServerSession.h"
 #include "vanadium/ls/LsMethodImpl.h"
 
 VLS_METHOD_REGISTRATOR(textDocument::signatureHelp)
@@ -76,7 +76,7 @@ std::optional<std::size_t> GetCurrentArgumentIndex(const ContainerNode* containe
 }
 
 lsp::SignatureHelpResult ProvideSignatureHelp(const lsp::SignatureHelpParams& params, const core::SourceFile& file,
-                                              LsSessionRef d) {
+                                              lib::Arena& arena) {
   if (!file.module) {
     return nullptr;
   }
@@ -102,7 +102,7 @@ lsp::SignatureHelpResult ProvideSignatureHelp(const lsp::SignatureHelpParams& pa
       const ast::Node* callable_decl = callable_params->parent;
       const auto* callable_file = ast::utils::SourceFileOf(callable_decl);
 
-      auto& label = *d.arena.Alloc<std::string>();
+      auto& label = *arena.Alloc<std::string>();
       label.reserve(32 * (callable_params->list.size() + 2));
 
       std::string_view return_type_name;
@@ -110,7 +110,7 @@ lsp::SignatureHelpResult ProvideSignatureHelp(const lsp::SignatureHelpParams& pa
         case ast::NodeKind::FuncDecl: {
           const auto* fdecl = callable_decl->As<ast::nodes::FuncDecl>();
           label += callable_file->Text(fdecl->kind.range);
-          label += " ";
+          label += ' ';
           label += callable_file->Text(*fdecl->name);
 
           if (fdecl->ret) {
@@ -131,7 +131,7 @@ lsp::SignatureHelpResult ProvideSignatureHelp(const lsp::SignatureHelpParams& pa
         }
       }
 
-      label += "(";
+      label += '(';
       //
       const auto parameters = [&] {
         SignatureInformationBuilder builder{label};
@@ -144,9 +144,9 @@ lsp::SignatureHelpResult ProvideSignatureHelp(const lsp::SignatureHelpParams& pa
         return builder.Build();
       }();
       //
-      label += ")";
+      label += ')';
 
-      if (return_type_name != "") {
+      if (!return_type_name.empty()) {
         label += " -> ";
         label += return_type_name;
       }
@@ -184,13 +184,13 @@ lsp::SignatureHelpResult ProvideSignatureHelp(const lsp::SignatureHelpParams& pa
       const auto stfields = *ast::utils::GetStructFields(stdecl);
       const auto* stdecl_file = ast::utils::SourceFileOf(stdecl);
 
-      auto& label = *d.arena.Alloc<std::string>();
+      auto& label = *arena.Alloc<std::string>();
       label.reserve(32 * (stfields.size() + 2));
 
       if (stdecl->nkind == ast::NodeKind::StructTypeDecl) {
         label += stdecl_file->Text(*stdecl->As<ast::nodes::StructTypeDecl>()->name);
       }
-      label += "{";
+      label += '{';
       //
       SignatureInformationBuilder builder{label};
       builder.Estimate(stfields.size());
@@ -205,7 +205,7 @@ lsp::SignatureHelpResult ProvideSignatureHelp(const lsp::SignatureHelpParams& pa
       }
       const auto parameters = builder.Build();
       //
-      label += "}";
+      label += '}';
 
       const std::optional<std::uint32_t> active_idx =
           std::ranges::any_of(cl->list,
@@ -237,6 +237,11 @@ lsp::SignatureHelpResult ProvideSignatureHelp(const lsp::SignatureHelpParams& pa
 
 rpc::ExpectedResult<lsp::SignatureHelpResult> methods::textDocument::signatureHelp::invoke(
     LsContext& ctx, const lsp::SignatureHelpParams& params) {
-  return ctx.WithFile(params, ProvideSignatureHelp).value_or(nullptr);
+  return ctx
+      .WithFile(params,
+                [&](const core::SourceFile& file) {
+                  return ProvideSignatureHelp(params, file, ctx.TemporaryArena());
+                })
+      .value_or(nullptr);
 }
 }  // namespace vanadium::ls

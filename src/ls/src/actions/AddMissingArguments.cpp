@@ -16,6 +16,7 @@
 #include <vanadium/core/TypeChecker.h>
 #include <vanadium/core/utils/SemanticUtils.h>
 #include <vanadium/core/utils/WithUtils.h>
+#include <vanadium/lib/Arena.h>
 #include <vanadium/lib/ArenaString.h>
 #include <vanadium/lib/Bitset.h>
 #include <vanadium/lib/FunctionRef.h>
@@ -65,7 +66,7 @@ ast::pos_t FindInsertionPos(const core::SourceFile& file, ast::pos_t start, ast:
 template <ast::IsNode TParamDescriptorNode, ast::IsNode TArgContainerNode>
 void GatherEdits(std::vector<lsp::TextEdit>& edits, const core::SourceFile& params_file,
                  ast::NodeSpan<TParamDescriptorNode> params, const core::SourceFile& args_file,
-                 const TArgContainerNode* args, LsSessionRef& d,
+                 const TArgContainerNode* args, lib::Arena& arena,
                  const mp::Predicate<const TParamDescriptorNode*> auto& is_mandatory_param) {
   const auto present_args = CollectPresenceMask(params_file, params, args_file, args->list);
 
@@ -79,7 +80,7 @@ void GatherEdits(std::vector<lsp::TextEdit>& edits, const core::SourceFile& para
       continue;
     }
 
-    auto& buf = *d.arena.Alloc<std::string>();
+    auto& buf = *arena.Alloc<std::string>();
     for (; i < present_args.Size() && !present_args.Get(i); ++i) {
       const auto* par = params[i];
       if (is_mandatory_param(par)) {
@@ -112,7 +113,7 @@ void GatherEdits(std::vector<lsp::TextEdit>& edits, const core::SourceFile& para
 
 void AddMissingArguments::ResolveDiagnostic(std::vector<lsp::CodeAction>& result, const lsp::CodeActionParams& params,
                                             const lsp::Diagnostic& diag, const core::SourceFile& file,
-                                            LsSessionRef& d) {
+                                            lib::Arena& arena) {
   if (!diag.message.contains("too few arguments") && !diag.message.contains("too few mandatory arguments")) {
     return;
   }
@@ -134,7 +135,7 @@ void AddMissingArguments::ResolveDiagnostic(std::vector<lsp::CodeAction>& result
         break;
       }
       const auto& pars_file = *ast::utils::SourceFileOf(pars);
-      GatherEdits(edits, pars_file, pars->list, file, pe, d, [](const ast::nodes::FormalPar* par) {
+      GatherEdits(edits, pars_file, pars->list, file, pe, arena, [](const ast::nodes::FormalPar* par) {
         return par->value == nullptr;
       });
       break;
@@ -159,7 +160,7 @@ void AddMissingArguments::ResolveDiagnostic(std::vector<lsp::CodeAction>& result
                         core::utils::TemplateOmitMode::kImplicit;
       }
 
-      GatherEdits(edits, fields_file, fields, file, cl, d, [&](const ast::nodes::Field* field) {
+      GatherEdits(edits, fields_file, fields, file, cl, arena, [&](const ast::nodes::Field* field) {
         return implicit_omit ? !field->optional : true;
       });
       break;
