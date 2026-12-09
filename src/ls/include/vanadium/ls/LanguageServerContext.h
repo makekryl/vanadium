@@ -64,7 +64,7 @@ class LsContext {
   std::unordered_set<core::SourceFile*> opened_files;
   const std::unique_ptr<aux::SemanticTokensCache> semantic_tokens;
 
-  const std::unique_ptr<lint::Linter> linter;
+  std::unique_ptr<lint::Linter> linter{nullptr};
   std::unique_ptr<format::PrintOptions> fmt_opts{nullptr};
 
   //
@@ -87,7 +87,7 @@ class LsContext {
         .arena = TemporaryArena(),
         .tools =
             {
-                .linter = *linter,
+                .linter = linter.get(),
                 .fmt_opts = fmt_opts.get(),
             },
     });

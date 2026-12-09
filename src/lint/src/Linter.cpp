@@ -12,9 +12,17 @@
 #include "vanadium/lint/Context.h"
 #include "vanadium/lint/Problem.h"
 
+namespace {
+bool IsRuleEnabled(std::string_view rule, std::span<std::string> patterns);
+}  // namespace
+
 namespace vanadium::lint {
 
 void Linter::RegisterRule(const Rule& rule) {
+  if (!IsRuleEnabled(rule.name, options_.checks)) {
+    return;
+  }
+
   rule.bind([&](ast::NodeKind kind) {
     matching_[kind].push_back(&rule);
   });
@@ -160,3 +168,57 @@ std::expected<FixResult, FixApplyingFailure> Linter::Fix(const core::SourceFile&
 }
 
 }  // namespace vanadium::lint
+
+namespace {
+// todo: extract & add unit tests
+bool MatchWildcard(std::string_view pattern, std::string_view text) {
+  std::size_t p = 0;
+  std::size_t t = 0;
+  std::size_t star_idx = std::string_view::npos;
+  std::size_t match_idx = 0;
+
+  while (t < text.size()) {
+    if (p < pattern.size() && pattern[p] == text[t]) {
+      ++p;
+      ++t;
+    } else if (p < pattern.size() && pattern[p] == '*') {
+      star_idx = p;
+      match_idx = t;
+      ++p;
+    } else if (star_idx != std::string_view::npos) {
+      p = star_idx + 1;
+      ++match_idx;
+      t = match_idx;
+    } else {
+      return false;
+    }
+  }
+
+  while (p < pattern.size() && pattern[p] == '*') {
+    ++p;
+  }
+
+  return p == pattern.size();
+}
+bool IsRuleEnabled(std::string_view rule, std::span<std::string> patterns) {
+  bool enabled = true;
+
+  for (std::string_view pattern : patterns) {
+    if (pattern.empty()) {
+      continue;
+    }
+
+    bool negate = false;
+    if (pattern.front() == '-') {
+      negate = true;
+      pattern.remove_prefix(1);
+    }
+
+    if (MatchWildcard(pattern, rule)) {
+      enabled = !negate;
+    }
+  }
+
+  return enabled;
+}
+}  // namespace

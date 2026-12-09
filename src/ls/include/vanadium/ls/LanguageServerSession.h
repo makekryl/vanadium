@@ -24,7 +24,7 @@ struct LsSessionRef {
   const tooling::Solution& solution;
   lib::Arena& arena;
   struct {
-    const lint::Linter& linter;
+    const lint::Linter* linter;
     const format::PrintOptions* fmt_opts;
   } tools;
 };

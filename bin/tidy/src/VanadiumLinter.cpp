@@ -9,35 +9,45 @@
 
 #include <vanadium/bin/Bootstrap.h>
 #include <vanadium/core/Program.h>
+#include <vanadium/lib/Arena.h>
 #include <vanadium/lib/ColoredFmt.h>
 #include <vanadium/lib/concurrency/TaskArena.h>
 #include <vanadium/lint/Context.h>
 #include <vanadium/lint/Linter.h>
 #include <vanadium/lint/rules/NoEmpty.h>
+#include <vanadium/lint/rules/NoTransitiveImports.h>
 #include <vanadium/lint/rules/NoUnnecessaryValueof.h>
 #include <vanadium/lint/rules/NoUnusedImports.h>
 #include <vanadium/lint/rules/NoUnusedVars.h>
 #include <vanadium/tooling/Filesystem.h>
+#include <vanadium/tooling/Project.h>
+#include <vanadium/tooling/ProjectSpecReader.h>
 #include <vanadium/tooling/Solution.h>
 #include <vanadium/tooling/impl/SystemFS.h>
 #include <vanadium/version.h>
 
-#include "vanadium/lib/Arena.h"
-#include "vanadium/lint/rules/NoTransitiveImports.h"
-
 using namespace vanadium;
 
 namespace {
-lint::Linter CreateLinter() {
-  lint::Linter linter;
-  linter.RegisterRule(lint::rules::NoEmpty);
-  linter.RegisterRule(lint::rules::NoEmpty);
-  linter.RegisterRule(lint::rules::NoUnusedVars);
-  linter.RegisterRule(lint::rules::NoUnusedImports);
-  linter.RegisterRule(lint::rules::NoUnnecessaryValueof);
-  linter.RegisterRule(lint::rules::NoTransitiveImports);
-  return linter;
+void RegisterRules(lint::Linter& linter) {
+  for (const auto* rule : {
+           &lint::rules::NoEmpty,
+           &lint::rules::NoUnusedVars,
+           &lint::rules::NoUnusedImports,
+           &lint::rules::NoUnnecessaryValueof,
+           &lint::rules::NoTransitiveImports,
+       }) {
+    linter.RegisterRule(*rule);
+  }
 }
+
+struct PartialToolsSection {
+  std::optional<lint::LinterOptions> lint;
+};
+
+struct PartialManifest {
+  std::optional<PartialToolsSection> tools{PartialToolsSection{}};
+};
 
 int main(int argc, char* argv[]) {
   std::uint32_t jobs{std::clamp(std::thread::hardware_concurrency(), 1U, 4U)};
@@ -73,13 +83,18 @@ int main(int argc, char* argv[]) {
 
   //
 
+  auto opts = solution->RootProject().ReadSpec<PartialManifest>()->tools->lint.value_or(lint::LinterOptions{});
+  lint::Linter linter{std::move(opts)};
+  RegisterRules(linter);
+
+  //
+
   const auto t_lint_begin = std::chrono::steady_clock::now();
 
   bool had_file_write_failures{false};
 
   std::size_t total_problems = 0;
   std::size_t fixed_problems = 0;
-  auto linter = CreateLinter();
   lib::Arena lint_arena;
   for (const auto& project : solution->Projects()) {
     if (!project.managed) {

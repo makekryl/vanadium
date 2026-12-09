@@ -1,7 +1,6 @@
 #pragma once
 
 #include <expected>
-#include <optional>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -24,8 +23,14 @@ struct FixApplyingFailure {
   std::size_t passes;
 };
 
+struct LinterOptions {
+  std::vector<std::string> checks;
+};
+
 class Linter {
  public:
+  Linter(LinterOptions options) : options_{std::move(options)} {}
+
   void RegisterRule(const Rule&);
 
   std::vector<Problem> Lint(const core::SourceFile&, lib::Arena&) const;
@@ -38,6 +43,7 @@ class Linter {
 
   std::unordered_map<ast::NodeKind, std::vector<const Rule*>> matching_;
   std::vector<const Rule*> rules_;
+  LinterOptions options_;
 };
 
 }  // namespace vanadium::lint

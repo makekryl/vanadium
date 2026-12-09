@@ -18,29 +18,38 @@
 namespace vanadium::ls {
 
 void SetupTools(LsContext& ctx) {
-  // TODO: support linter configuration
-  ctx.linter->RegisterRule(lint::rules::NoEmpty);
-  ctx.linter->RegisterRule(lint::rules::NoUnusedVars);
-  ctx.linter->RegisterRule(lint::rules::NoUnusedImports);
-  ctx.linter->RegisterRule(lint::rules::NoUnnecessaryValueof);
-  ctx.linter->RegisterRule(lint::rules::NoTransitiveImports);
-
   if (!ctx.solution) {
     return;
   }
 
-  const auto& pmanifest = ls::tools::ReadPartialManifest(ctx.solution->RootProject());
+  auto pmanifest = ls::tools::ReadPartialManifest(ctx.solution->RootProject());
   if (!pmanifest) {
     VLS_ERROR("Failed to read tools options: {}", pmanifest.error().String());
     return;
   }
 
-  const auto& tc = pmanifest->tools;
-  if (const auto& c = tc->fmt) {
-    ctx.fmt_opts = std::make_unique<format::PrintOptions>(*c);
+  auto& tc = pmanifest->tools;
+  {
+    auto opts = tc->fmt.value_or(format::PrintOptions{});
     VLS_INFO("Formatter options: tab_width={}, print_width={}, max_empty_newlines={}, sort_imports={}",  //
-             ctx.fmt_opts->tab_width, ctx.fmt_opts->print_width, ctx.fmt_opts->max_empty_newlines,
-             ctx.fmt_opts->sort_imports);
+             opts.tab_width, opts.print_width, opts.max_empty_newlines, opts.sort_imports);
+    ctx.fmt_opts = std::make_unique<format::PrintOptions>(std::move(opts));
+  }
+
+  {
+    auto opts = tc->lint.value_or(lint::LinterOptions{});
+    VLS_INFO("Linter options: checks='{}'",
+             std::ranges::to<std::string>(opts.checks | std::views::join_with(std::string_view(", "))));
+    ctx.linter = std::make_unique<lint::Linter>(std::move(opts));
+  }
+  for (const auto* rule : {
+           &lint::rules::NoEmpty,
+           &lint::rules::NoUnusedVars,
+           &lint::rules::NoUnusedImports,
+           &lint::rules::NoUnnecessaryValueof,
+           &lint::rules::NoTransitiveImports,
+       }) {
+    ctx.linter->RegisterRule(*rule);
   }
 }
 

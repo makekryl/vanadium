@@ -12,9 +12,7 @@
 namespace vanadium::ls {
 
 LsContext::LsContext(lserver::Connection& connection)
-    : connection{&connection},
-      semantic_tokens{std::make_unique<aux::SemanticTokensCache>()},
-      linter{std::make_unique<lint::Linter>()} {}
+    : connection{&connection}, semantic_tokens{std::make_unique<aux::SemanticTokensCache>()} {}
 
 LsContext::~LsContext() = default;
 

@@ -129,8 +129,8 @@ std::vector<lsp::Diagnostic> CollectDiagnostics(const core::SourceFile& file, Ls
     });
   }
 
-  if (file.module.has_value()) {
-    CollectModuleDiagnostics(file, d.tools.linter, d.arena, diags);
+  if (file.module.has_value() && d.tools.linter) {
+    CollectModuleDiagnostics(file, *d.tools.linter, d.arena, diags);
   }
 
   return diags;
