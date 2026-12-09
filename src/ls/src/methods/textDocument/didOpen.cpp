@@ -17,7 +17,7 @@ VLS_METHOD_REGISTRATOR(textDocument::didOpen)
 
 namespace vanadium::ls {
 void methods::textDocument::didOpen::invoke(LsContext& ctx, const lsp::DidOpenTextDocumentParams& params) {
-  ctx.LockData([&](LsSessionRef d) {
+  ctx.LockData([&](LsSessionRef) {
     const auto& resolution = ctx.ResolveFileUri(params.textDocument.uri);
     if (!resolution) {
       VLS_ERROR("File '{}' does not belong to any project", params.textDocument.uri);
@@ -53,7 +53,8 @@ void methods::textDocument::didOpen::invoke(LsContext& ctx, const lsp::DidOpenTe
     ctx.connection->Notify<"textDocument/publishDiagnostics">(lsp::PublishDiagnosticsParams{
         .uri = params.textDocument.uri,
         .version = params.textDocument.version,
-        .diagnostics = detail::CollectDiagnostics(*project.program.GetFile(path), d),
+        .diagnostics =
+            detail::CollectDiagnostics(*project.program.GetFile(path), ctx.linter.get(), ctx.TemporaryArena()),
     });
   });
 }

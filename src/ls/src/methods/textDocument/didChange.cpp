@@ -8,6 +8,7 @@
 #include <vanadium/core/Program.h>
 #include <vanadium/lib/lserver/Connection.h>
 
+#include "vanadium/lib/Arena.h"
 #include "vanadium/ls/LanguageServerContext.h"
 #include "vanadium/ls/LanguageServerConv.h"
 #include "vanadium/ls/LanguageServerMethods.h"
@@ -19,7 +20,7 @@ VLS_METHOD_REGISTRATOR(textDocument::didChange)
 
 namespace vanadium::ls {
 void methods::textDocument::didChange::invoke(LsContext& ctx, const lsp::DidChangeTextDocumentParams& params) {
-  ctx.WithFile(params, [&](const auto&, const core::SourceFile& file, LsSessionRef d) {
+  ctx.WithFile(params, [&](const auto&, const core::SourceFile& file, LsSessionRef) {
     ctx.file_versions[file.path] = params.textDocument.version;
 
     const auto read_file = [&](std::string_view, std::string& srcbuf) -> void {
@@ -51,18 +52,21 @@ void methods::textDocument::didChange::invoke(LsContext& ctx, const lsp::DidChan
       modify.update(file.path, read_file);
     });
 
+    lib::Arena diags_arena;
     ctx.connection->Notify<"textDocument/publishDiagnostics">(lsp::PublishDiagnosticsParams{
         .uri = params.textDocument.uri,
         .version = params.textDocument.version,
-        .diagnostics = detail::CollectDiagnostics(file, d),
+        .diagnostics = detail::CollectDiagnostics(file, ctx.linter.get(), diags_arena),
     });
+    diags_arena.Reset();
 
     // TODO: refactor + support the new LSP pull diagnostics API
     for (auto* affected_file : affected_files) {
       ctx.connection->Notify<"textDocument/publishDiagnostics">(lsp::PublishDiagnosticsParams{
           .uri = ctx.PathToFileUri(affected_file->path),
-          .diagnostics = detail::CollectDiagnostics(*affected_file, d),
+          .diagnostics = detail::CollectDiagnostics(*affected_file, ctx.linter.get(), diags_arena),
       });
+      diags_arena.Reset();
     }
   });
 }

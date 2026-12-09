@@ -16,10 +16,10 @@ rpc::ExpectedResult<lsp::DocumentDiagnosticReport> methods::textDocument::diagno
     LsContext& ctx, const lsp::DocumentDiagnosticParams& params) {
   return ctx
       .WithFile(params,
-                [&](const auto&, const core::SourceFile& file, LsSessionRef d) {
+                [&](const auto&, const core::SourceFile& file, LsSessionRef) {
                   return lsp::RelatedFullDocumentDiagnosticReport{
                       .kind = "full",
-                      .items = detail::CollectDiagnostics(file, d),
+                      .items = detail::CollectDiagnostics(file, ctx.linter.get(), ctx.TemporaryArena()),
                   };
                 })
       .value_or(lsp::RelatedFullDocumentDiagnosticReport{.kind = "full"});

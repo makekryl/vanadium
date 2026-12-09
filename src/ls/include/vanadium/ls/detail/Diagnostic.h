@@ -5,13 +5,13 @@
 #include <LSProtocol.h>
 
 #include <vanadium/core/Program.h>
-
-#include "vanadium/ls/LanguageServerSession.h"
+#include <vanadium/lib/Arena.h>
+#include <vanadium/lint/Linter.h>
 
 namespace vanadium::ls {
 namespace detail {
 
-std::vector<lsp::Diagnostic> CollectDiagnostics(const core::SourceFile& file, LsSessionRef d);
+std::vector<lsp::Diagnostic> CollectDiagnostics(const core::SourceFile& file, const lint::Linter*, lib::Arena&);
 
 }  // namespace detail
 }  // namespace vanadium::ls

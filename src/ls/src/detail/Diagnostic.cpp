@@ -95,7 +95,8 @@ void CollectModuleDiagnostics(const core::SourceFile& file, const lint::Linter& 
 }
 }  // namespace
 
-std::vector<lsp::Diagnostic> CollectDiagnostics(const core::SourceFile& file, LsSessionRef d) {
+std::vector<lsp::Diagnostic> CollectDiagnostics(const core::SourceFile& file, const lint::Linter* linter,
+                                                lib::Arena& arena) {
   std::vector<lsp::Diagnostic> diags;  // TODO: preallocate memory
   diags.reserve(file.ast.errors.size() + file.semantic_errors.size() + file.type_errors.size() + 4);
 
@@ -129,8 +130,8 @@ std::vector<lsp::Diagnostic> CollectDiagnostics(const core::SourceFile& file, Ls
     });
   }
 
-  if (file.module.has_value() && d.tools.linter) {
-    CollectModuleDiagnostics(file, *d.tools.linter, d.arena, diags);
+  if (file.module.has_value() && linter) {
+    CollectModuleDiagnostics(file, *linter, arena, diags);
   }
 
   return diags;
