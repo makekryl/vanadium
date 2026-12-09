@@ -39,7 +39,7 @@ void Check(RuleContext& ctx, const ast::Node*) {
         ctx.Report(desc.declaration->nrange, "prefer direct imports over transitive ones", ProblemFlags::kNone,
                    Autofix{
                        .range = desc.declaration->parent->nrange,
-                       .replacement = std::move(suggestion_buf),
+                       .replacement = ctx.Arena().Take(std::move(suggestion_buf)),
                        .action_label = "Replace transitive import with direct imports",
                    });
       }

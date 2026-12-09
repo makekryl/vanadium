@@ -10,6 +10,7 @@
 
 #include <vanadium/ast/ASTNodes.h>
 #include <vanadium/core/Program.h>
+#include <vanadium/lib/ArenaString.h>
 
 #include "vanadium/lint/Context.h"
 #include "vanadium/lint/Problem.h"
@@ -31,8 +32,8 @@ const core::ImportDescriptor& FindImport(const core::ModuleDescriptor& module, s
 }
 
 void Check(RuleContext& ctx, const ast::Node*) {
-  const auto report_import = [&](const ast::nodes::ImportDecl* decl, std::string&& message) {
-    ctx.Report(decl->nrange, std::move(message), ProblemFlags::kUnnecessary,
+  const auto report_import = [&](const ast::nodes::ImportDecl* decl, std::string_view message) {
+    ctx.Report(decl->nrange, message, ProblemFlags::kUnnecessary,
                Autofix::Removal(ctx.File(), decl->parent->nrange, "Remove unused import"));
   };
 
@@ -70,7 +71,8 @@ void Check(RuleContext& ctx, const ast::Node*) {
       continue;
     }
     const auto* decl = FindImport(*ctx.File().module, import, true).declaration;
-    report_import(decl, "public imports of imported module '{}' are not used");
+    report_import(decl,
+                  lib::FormatStringToArena(ctx.Arena(), "public imports of imported module '{}' are not used", import));
   }
 }
 }  // namespace

@@ -1,10 +1,12 @@
 #include "vanadium/lint/Problem.h"
 
+#include <string_view>
+
 #include <vanadium/core/Program.h>
 
 namespace vanadium::lint {
 
-Autofix Autofix::Removal(const core::SourceFile& file, const ast::Range& range, const char* action_label) {
+Autofix Autofix::Removal(const core::SourceFile& file, const ast::Range& range, std::string_view action_label) {
   return {
       .range =
           {
