@@ -1990,9 +1990,8 @@ InstantiatedType BasicTypeChecker::CheckType(const ast::Node* n, InstantiatedTyp
           match_both(&builtins::kBitstring);
           break;
         case ast::TokenKind::DECODE:
-          //
+          MatchTypes(m->op.range, x_type, y_type);
           resulting_type = y_type;
-          //
           break;
         case ast::TokenKind::RANGE:
           match_both(x_type.sym);
